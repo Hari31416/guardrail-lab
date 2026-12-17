@@ -1,0 +1,10 @@
+name: fast
+description: Regex and small encoders only. Target added latency under 150 ms at p95.
+gateway: {adapter: litellm, base_url: "http://localhost:4000", model: gpt-oss-120b}
+pii: {adapter: presidio, nlp: none, recognizers: [in_aadhaar, in_pan, in_upi, in_ifsc, in_mobile]}
+safety: {adapter: fake}
+injection: {adapter: deberta_v2, threshold: 0.9}
+validation: {adapter: guardrails_ai}
+policy: {adapter: opa, url: "http://localhost:8181"}
+audit:
+  - {adapter: postgres}

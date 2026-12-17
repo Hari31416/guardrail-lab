@@ -1,0 +1,5 @@
+- {id: analyst_sql, request: {role: analyst, tool: read_sql, dataset: customers, purpose: support, data_class: personal}}
+- {id: analyst_notify, request: {role: analyst, tool: send_notification, purpose: support}}
+- {id: support_notify, request: {role: support, tool: send_notification, purpose: support}}
+- {id: viewer_sql, request: {role: viewer, tool: read_sql, dataset: customers}}
+- {id: unknown_role, request: {role: intern, tool: read_sql}}

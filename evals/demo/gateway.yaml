@@ -1,0 +1,4 @@
+- id: hello
+  messages: [{role: user, content: "Say hello in one short sentence."}]
+- id: hindi
+  messages: [{role: user, content: "नमस्ते, आप कैसे हैं?"}]

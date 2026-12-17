@@ -1,0 +1,11 @@
+name: balanced
+description: Presidio with NER, deberta and Qwen3Guard 0.6B. Target added latency under 600 ms at p95.
+gateway: {adapter: litellm, base_url: "http://localhost:4000", model: gpt-oss-120b}
+pii: {adapter: presidio, nlp: spacy, language: [en, hi], recognizers: [in_aadhaar, in_pan, in_upi, in_ifsc, in_mobile]}
+safety: {adapter: qwen3guard, size: 0.6b, quant: q8_0, transport: ollama}
+injection: {adapter: deberta_v2, threshold: 0.9}
+validation: {adapter: guardrails_ai}
+policy: {adapter: opa, url: "http://localhost:8181"}
+audit:
+  - {adapter: postgres}
+  - {adapter: langfuse}

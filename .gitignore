@@ -10,3 +10,4 @@ bench/results/raw/
 evals/runs/
 .DS_Store
 node_modules/
+bench/logs/

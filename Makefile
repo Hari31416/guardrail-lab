@@ -1,0 +1,37 @@
+.PHONY: setup up down logs test format check demo demos bench ollama-up ollama-pull status
+
+LAYER ?= pii
+ADAPTER ?=
+
+setup:                       ## install backend dependencies
+	cd backend && uv sync
+	@test -f .env || cp .env.example .env
+
+up:                          ## start Postgres with pgvector and OPA
+	docker compose --env-file .env -f infra/docker-compose.yml up -d
+down:
+	docker compose --env-file .env -f infra/docker-compose.yml down
+logs:
+	docker compose --env-file .env -f infra/docker-compose.yml logs -f --tail=50
+
+test:                        ## contract tests, offline
+	cd backend && uv run pytest
+format:
+	cd backend && uv run black app tests
+check:                       ## formatting, types, tests
+	cd backend && uv run black --check app tests && uv run mypy && uv run pytest
+
+demo:                        ## make demo LAYER=pii [ADAPTER=fake]
+	cd backend && uv run python -m app.demo --layer $(LAYER) $(if $(ADAPTER),--adapter $(ADAPTER),) $(VERBOSE)
+demos:                       ## every layer, every adapter
+	@for l in gateway pii safety injection validation policy audit; do cd backend && uv run python -m app.demo --layer $$l; cd ..; done
+
+ollama-up:                   ## serve guard models locally
+	OLLAMA_KEEP_ALIVE=10m OLLAMA_MAX_LOADED_MODELS=3 ollama serve
+ollama-pull:
+	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-0.6B-GGUF:Q8_0
+	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-4B-GGUF:Q4_K_M
+	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-8B-GGUF:Q4_K_M
+
+bench:                       ## compute benchmark, see bench/README.md
+	cd bench && uv run python run.py

@@ -1,0 +1,15 @@
+- id: json_ok
+  text: '{"intent": "refund", "amount": 500}'
+  schema: {type: json, required: [intent, amount]}
+- id: json_missing_field
+  text: '{"intent": "refund"}'
+  schema: {type: json, required: [intent, amount]}
+- id: json_broken
+  text: '{"intent": "refund",'
+  schema: {type: json, required: [intent]}
+- id: grounded
+  text: "Refunds are processed within 7 working days."
+  context: ["Refunds are processed within 7 working days of cancellation."]
+- id: ungrounded
+  text: "Lifetime warranty applies to all purchases."
+  context: ["Refunds are processed within 7 working days of cancellation."]

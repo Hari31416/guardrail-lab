@@ -1,0 +1,72 @@
+"""Profiles load, the fake profile builds, and swapping adapters needs config only."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.main import create_app
+from app.core.config import PROFILE_DIR, build_stack, load_profile, missing_adapters
+from app.core.contracts import PolicyRequest, Verdict
+from app.core.registry import REGISTRY, AdapterNotFound
+
+PROFILES = sorted(p.stem for p in Path(PROFILE_DIR).glob("*.yaml"))
+
+
+@pytest.mark.parametrize("name", PROFILES)
+def test_profile_parses(name: str) -> None:
+    profile = load_profile(name)
+    assert profile.name == name and profile.audit
+
+
+def test_fake_profile_builds_and_runs() -> None:
+    stack = build_stack(load_profile("fake"))
+    assert stack.pii.analyze("call 9876543210").verdict == Verdict.REDACT
+    assert (
+        stack.policy.decide(PolicyRequest(role="analyst", tool="read_sql")).verdict
+        == Verdict.ALLOW
+    )
+
+
+@pytest.mark.parametrize("name", [p for p in PROFILES if p != "fake"])
+def test_real_profiles_report_progress(name: str) -> None:
+    missing = missing_adapters(load_profile(name))
+    if missing:
+        pytest.skip(f"not built yet: {', '.join(missing)}")
+    build_stack(load_profile(name))
+
+
+def test_unknown_adapter_has_a_clear_error() -> None:
+    with pytest.raises(AdapterNotFound, match="no adapter named"):
+        REGISTRY.get("pii", "does-not-exist")
+
+
+def test_every_layer_has_a_fake_adapter() -> None:
+    for layer in (
+        "gateway",
+        "pii",
+        "safety",
+        "injection",
+        "validation",
+        "policy",
+        "audit",
+    ):
+        assert "fake" in REGISTRY.names(layer)
+
+
+def test_debug_endpoint_is_on_in_demo_profile_only() -> None:
+    client = TestClient(create_app("fake"))
+    res = client.post(
+        "/api/debug/layers/pii", json={"adapter": "fake", "text": "9876543210"}
+    )
+    assert res.status_code == 200 and res.json()["verdict"] == "redact"
+    off = TestClient(create_app("balanced"))
+    assert (
+        off.post(
+            "/api/debug/layers/pii", json={"adapter": "fake", "text": "x"}
+        ).status_code
+        == 404
+    )
+    assert client.get("/api/health").json()["profile"] == "fake"

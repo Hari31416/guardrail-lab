@@ -1,0 +1,31 @@
+[project]
+name = "guardrail-lab-backend"
+version = "0.1.0"
+description = "Retrieval chatbot with swappable guardrail and governance layers"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "pyyaml>=6,<7",
+  "httpx>=0.28,<1",
+]
+
+[dependency-groups]
+dev = ["black>=25", "mypy>=1.15", "pytest>=8.3", "types-PyYAML"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = ["live: needs a running service or a model download"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app"]
+
+[tool.black]
+target-version = ["py312"]

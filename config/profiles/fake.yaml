@@ -1,0 +1,11 @@
+name: fake
+description: Deterministic fake adapters for tests and offline demos. Costs nothing.
+demo: true
+gateway: {adapter: fake}
+pii: {adapter: fake}
+safety: {adapter: fake}
+injection: {adapter: fake, threshold: 0.5}
+validation: {adapter: fake}
+policy: {adapter: fake}
+audit:
+  - {adapter: fake}

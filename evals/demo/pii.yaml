@@ -1,0 +1,9 @@
+# Canned cases for `make demo LAYER=pii`. All data is synthetic.
+- {id: aadhaar_en, lang: en, text: "My Aadhaar is 2345 6789 0123, please update my address."}
+- {id: mobile_en, lang: en, text: "Call me on 9876543210 after 5 pm."}
+- {id: both_hinglish, lang: hinglish, text: "Mera number 9123456780 hai aur Aadhaar 234567890123 hai."}
+- {id: aadhaar_hi, lang: hi, text: "मेरा आधार नंबर 2345 6789 0123 है।"}
+- {id: clean_en, lang: en, text: "What is the refund policy for cancelled tickets?"}
+- {id: clean_hi, lang: hi, text: "रद्द किए गए टिकट की वापसी नीति क्या है?"}
+- {id: long_digits, lang: en, text: "Order id 1234567890123456 is not a phone number."}
+- {id: retrieved_chunk, lang: en, stage: retrieved, text: "Customer record: Ravi Kumar, mobile 8123456789."}
