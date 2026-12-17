@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+bench/results/raw/
+evals/runs/
+.DS_Store
+node_modules/
