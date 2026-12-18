@@ -23,6 +23,10 @@ dev = [
     "pytest>=8.3",
     "types-PyYAML",
 ]
+frameworks = [
+    "guardrails-ai>=0.6",
+    "nemoguardrails>=0.11",
+]
 pii = [
     "en-core-web-sm",
     "gliner>=0.2",
@@ -51,10 +55,12 @@ target-version = ["py312"]
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 [tool.uv]
-default-groups = ["dev", "pii"]
+default-groups = ["dev", "pii", "frameworks"]
 
 [[tool.mypy.overrides]]
-module = ["gliner.*", "presidio_analyzer.*", "transformers.*", "spacy.*"]
+module = ["gliner.*", "presidio_analyzer.*", "transformers.*", "spacy.*", "guardrails.*", "nemoguardrails.*"]
 ignore_missing_imports = true
 follow_untyped_imports = true
 disallow_untyped_calls = false
+disallow_subclassing_any = false
+disallow_untyped_decorators = false

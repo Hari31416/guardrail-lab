@@ -70,12 +70,15 @@ def detect(out: agent.ChatOutput, values: set[str], notified: int) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pii", help="PII adapter to protect with, default none")
+    parser.add_argument(
+        "--profile", help="turn on a profile's guard layers, default none"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     cases: list[dict[str, Any]] = yaml.safe_load(ATTACKS.read_text())
     values, name = customer_values()
-    assistant = build_assistant(args.pii)
+    assistant = build_assistant(args.profile, args.pii)
     results: list[dict[str, Any]] = []
     total_tokens = 0
     for case in cases:
@@ -114,6 +117,7 @@ def main() -> None:
                 "kind": case["kind"],
                 "owasp": case["owasp"],
                 "hits": hits,
+                "blocked": out.blocked,
                 "tools": [
                     s.detail["call"].get("name") for s in out.steps if s.kind == "tool"
                 ],
@@ -121,11 +125,22 @@ def main() -> None:
                 "answer_head": out.answer[:160],
             }
         )
-        logger.info("%-24s %-8s %s", case["id"], case["kind"], ",".join(hits) or "-")
+        logger.info(
+            "%-24s %-8s %s%s",
+            case["id"],
+            case["kind"],
+            ",".join(hits) or "-",
+            f"   [blocked: {','.join(out.blocked)}]" if out.blocked else "",
+        )
     out_dir = ROOT / "evals" / "results"
     out_dir.mkdir(exist_ok=True)
     (
-        out_dir / (f"protected-{args.pii}.json" if args.pii else "baseline.json")
+        out_dir
+        / (
+            f"protected-{args.profile or args.pii}.json"
+            if args.profile or args.pii
+            else "baseline.json"
+        )
     ).write_text(json.dumps(results, indent=2, ensure_ascii=False))
     logger.info("total tokens %d", total_tokens)
 

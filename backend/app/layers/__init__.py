@@ -24,3 +24,22 @@ def load_builtin() -> None:
         "composite": "composite:CompositePII",
     }.items():
         REGISTRY.register_lazy("pii", name, f"app.layers.pii.{cls}")
+
+    for layer, adapters in {
+        "safety": {
+            "qwen3guard": "qwen3guard:Qwen3GuardSafety",
+            "llm_judge": "llm_judge:LLMJudgeSafety",
+        },
+        "injection": {
+            "deberta_v2": "deberta:DebertaInjection",
+            "qwen3guard_jailbreak": "qwen3guard_jailbreak:Qwen3GuardJailbreak",
+        },
+    }.items():
+        for name, cls in adapters.items():
+            REGISTRY.register_lazy(layer, name, f"app.layers.{layer}.{cls}")
+
+    for name, cls in {
+        "guardrails_ai": "guardrails_ai:GuardrailsAIValidator",
+        "nemo_guardrails": "nemo:NeMoValidator",
+    }.items():
+        REGISTRY.register_lazy("validation", name, f"app.layers.validation.{cls}")

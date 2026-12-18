@@ -2,8 +2,8 @@ name: strict
 description: Balanced plus Qwen3Guard 4B and a GLiNER pass. Target added latency under 3 s at p95.
 gateway: {adapter: litellm, base_url: "http://localhost:4000", model: gpt-oss-120b}
 pii: {adapter: composite, parts: [presidio, gliner, indicner]}
-safety: {adapter: qwen3guard, size: 4b, quant: q4_k_m, transport: ollama}
-injection: {adapter: deberta_v2, threshold: 0.9}
+safety: {adapter: qwen3guard, size: 4b}
+injection: {adapter: qwen3guard_jailbreak, size: 4b}
 validation: {adapter: nemo_guardrails}
 policy: {adapter: opa, url: "http://localhost:8181"}
 audit:

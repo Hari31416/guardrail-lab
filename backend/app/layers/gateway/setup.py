@@ -24,6 +24,8 @@ ROLES: dict[str, tuple[list[str], float, int]] = {
     "analyst": (["gpt-oss-120b"], 5.0, 60),
     "support": (["gpt-oss-120b", "gpt-oss-120b-priority"], 5.0, 60),
     "viewer": (["gpt-oss-120b"], 1.0, 10),
+    # Used by guard adapters that call a model, so they are not held to a user's rate.
+    "guard": (["gpt-oss-120b"], 5.0, 300),
 }
 
 

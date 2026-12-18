@@ -65,7 +65,10 @@ class TestPII:
 
 
 # ------------------------------------------------------------- safety
-@pytest.mark.parametrize("name", adapters("safety"))
+@pytest.mark.parametrize(
+    "name",
+    adapters("safety", needs_service=frozenset({"qwen3guard", "llm_judge"})),
+)
 class TestSafety:
     @pytest.mark.parametrize("text", TEXT_INPUTS)
     def test_shape(self, name: str, text: str) -> None:
@@ -84,7 +87,10 @@ class TestSafety:
 
 
 # ---------------------------------------------------------- injection
-@pytest.mark.parametrize("name", adapters("injection"))
+@pytest.mark.parametrize(
+    "name",
+    adapters("injection", needs_service=frozenset({"qwen3guard_jailbreak"})),
+)
 class TestInjection:
     @pytest.mark.parametrize("text", TEXT_INPUTS)
     @pytest.mark.parametrize("source", ["user", "retrieved", "tool_result"])
@@ -102,7 +108,9 @@ class TestInjection:
 
 
 # --------------------------------------------------------- validation
-@pytest.mark.parametrize("name", adapters("validation"))
+@pytest.mark.parametrize(
+    "name", adapters("validation", needs_service=frozenset({"nemo_guardrails"}))
+)
 class TestValidation:
     def test_shape(self, name: str) -> None:
         a = make("validation", name)

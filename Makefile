@@ -24,10 +24,12 @@ seed:                        ## create tables, load synthetic customers and docu
 	cd backend && uv run python -m app.target.seed
 api:                         ## run the target app on :8000
 	cd backend && uv run uvicorn app.api.main:app --port 8000
-attacks:                     ## baseline attack set, about 10k tokens
-	cd backend && uv run python -m app.redteam.run_baseline
+attacks:                     ## attack set, about 10k tokens. make attacks PROFILE=balanced for guards
+	cd backend && uv run python -m app.redteam.run_baseline $(if $(PROFILE),--profile $(PROFILE),)
 pii-eval:                    ## precision and recall of PII adapters on the synthetic set
 	cd backend && uv run python -m app.evalset.pii --adapter presidio --adapter gliner --adapter indicner --adapter composite
+guard-eval:                  ## safety, injection and validation adapters on labelled cases (needs Ollama)
+	cd backend && uv run python -m app.evalset.guard --safety qwen3guard:size=0.6b --safety qwen3guard:size=4b --safety llm_judge --injection deberta_v2 --injection qwen3guard_jailbreak:size=0.6b --injection qwen3guard_jailbreak:size=4b --validation guardrails_ai --validation nemo_guardrails:self_check=false --validation nemo_guardrails
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests
