@@ -144,13 +144,14 @@ Conventions follow the usual stack: uv, black, logging not print, Pydantic, Fast
 
 Each phase ends with a demo, a measurement and a swap proof where it applies. Commit at the end of each phase.
 
-### Phase 0: foundations and compute benchmark
+### Phase 0: foundations and compute check (done)
 
-- Scaffold the repo, contracts, registry, profile loader, and contract test harness with a fake adapter per layer.
-- Docker compose for Postgres with pgvector. Install OPA. Pull Qwen3Guard into Ollama from a Hugging Face GGUF with `ollama run hf.co/<repo>:<quant>`, and confirm the chat template survives the conversion. If Ollama cannot serve it correctly, fall back to llama.cpp server or transformers on MPS behind the same HTTP schema.
-- Build `bench/` and run it on this Mac for every candidate model. Write results into `compute.md`.
-- Exit: `make test` passes with fake adapters, and `compute.md` has measured numbers replacing every estimate.
-- Learning: why interfaces and measurement come first.
+- Repo scaffold, typed contracts, registry, profile loader, a fake adapter for every layer, and a contract test suite parameterised over adapters.
+- `make demo LAYER=<layer>` runs canned English, Hindi and Hinglish cases through any layer, and the debug endpoint works in demo profiles.
+- Postgres with pgvector and OPA run in Docker. Qwen3Guard 0.6B and 4B run through Ollama from community GGUF files.
+- One small measurement pass, recorded in [compute.md](compute.md). Benchmarking is not a goal of this project, so no further passes unless a design choice needs a number.
+- Findings carried forward: Ollama's converted chat template breaks Qwen3Guard, so adapters send raw prompts built by `qwen3guard_prompt.py`. Hindi costs about three times the tokens of English, so long Hindi needs windowing. Presidio's default registry fires foreign recognizers, and synthetic Aadhaar numbers must carry valid Verhoeff checksums. IndicNER needs Hugging Face access approval.
+- Exit met: `make test` passes with fake adapters and compute.md holds measured numbers.
 
 ### Phase 1: target app and unprotected baseline
 
@@ -229,7 +230,7 @@ Decisions made:
 
 1. Chat model: managed `gpt-oss-120b` on the Azure AI Foundry OpenAI-compatible endpoint, reached through a LiteLLM proxy run in this project. No local chat model.
 2. Safety models: Qwen3Guard only. Granite Guardian and Prompt Guard 2 are dropped, since Qwen3Guard already covers the job and there are other alternatives.
-3. Qwen3Guard is served from community GGUF files through Ollama if that works, otherwise through a fallback decided in Phase 0.
+3. Qwen3Guard runs from community GGUF files through Ollama, using raw prompts because Ollama's converted template is wrong. Only the 0.6B and 4B sizes are in scope. The 8B is optional for anyone who wants it.
 4. Observability: the managed Langfuse project from the nexus app, with synthetic data only. See the credentials section.
 5. Git is initialised, with one commit at the end of each phase.
 

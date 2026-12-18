@@ -31,7 +31,6 @@ ollama-up:                   ## serve guard models locally
 ollama-pull:
 	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-0.6B-GGUF:Q8_0
 	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-4B-GGUF:Q4_K_M
-	ollama pull hf.co/mradermacher/Qwen3Guard-Gen-8B-GGUF:Q4_K_M
 
 bench:                       ## compute benchmark, see bench/README.md
 	cd bench && uv run python run.py
