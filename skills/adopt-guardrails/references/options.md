@@ -2,6 +2,8 @@
 
 The reference build is one worked example, not a boundary. For every layer below, list the realistic options to the user, say what each costs, and let them choose. A tool outside the reference repo is as valid as one inside it. Any tool fits as long as an adapter wraps it behind the layer's contract: a small Protocol in `layers/<layer>/base.py` returning the typed `GuardResult` (`core/contracts.py`). That contract is the seam. To add a new tool, write one adapter file and run the layer's contract tests against it.
 
+These lists are a snapshot and are incomplete. Newer or niche tools exist, so search for current options for the layer and the host's language before presenting the menu, and add what you find. When the user names a tool, treat it as a first class option: check its licence and maintenance, then compare it like the rest.
+
 Tool status changes quickly. Facts below were researched on 17 December 2026 and are in `docs/tool-comparison.html` in the reference repo. Before recommending a tool, check its licence, last release and whether it is archived. Archived or custom licensed tools are listed so nobody picks them by habit.
 
 For each layer give: what it must do, the options, how to choose, and what the reference build learned if it tried one.

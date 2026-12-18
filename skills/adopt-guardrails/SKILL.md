@@ -45,7 +45,7 @@ Add a layer for a risk the host has. Every layer adds latency and false positive
 
 For each chosen layer, read `references/options.md` and show the user a short menu: what the layer must do, the realistic options including ones that are not in the reference repo, and what each costs in latency, memory, licence, language support, and whether text leaves the machine. Recommend one and say why, then let the user pick. They may prefer a tool they already use, a smaller or larger model, or no tool at all for a simple case.
 
-Confirm a tool is still maintained and its licence still fits before recommending it, since the option lists age. The earlier research is in `docs/tool-comparison.html` in the reference repo.
+The menus are a starting snapshot, not the full market. Search for newer options and invite the user to name any tool they want considered. Confirm a tool is still maintained and its licence still fits before recommending it, since the option lists age. The earlier research is in `docs/tool-comparison.html` in the reference repo.
 
 Whatever is chosen, keep the seam: a small interface per layer that returns one typed result, a registry or config key that selects the adapter, and a contract test. That is what makes a later swap a config change. Write `options.md`'s "Adding a tool" steps for any tool the reference does not have.
 
