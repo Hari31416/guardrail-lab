@@ -3,13 +3,15 @@
 Each audit event becomes one span. All spans of a run share a trace id, so Langfuse
 shows a run as one trace. GenAI attributes follow the OpenTelemetry conventions and
 the full redacted event is the span input, which lets `query` rebuild it.
-Only hashes, counts and reason codes ever reach this sink.
+The run span also carries the real text of the turn when `send_content` is on.
+A production deployment would run Langfuse on premises.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import logging
 import os
 import time
@@ -42,7 +44,10 @@ class LangfuseAudit(BaseAdapter):
     name = "langfuse"
     version = "1"
 
-    def __init__(self, base_url: str | None = None) -> None:
+    def __init__(self, base_url: str | None = None, send_content: bool = True) -> None:
+        # In a real deployment this Langfuse runs on premises. The lab uses the managed
+        # US cloud with synthetic data, so sending the real text is acceptable here.
+        self.accepts_content = send_content
         env = {
             k: v.strip().strip("\"'")
             for k, v in {**read_env(ROOT / ".env"), **os.environ}.items()
@@ -65,7 +70,7 @@ class LangfuseAudit(BaseAdapter):
         )
         self._tracer = self._provider.get_tracer("guardrail-lab.audit")
 
-    def record(self, event: AuditEvent) -> None:
+    def record(self, event: AuditEvent, content: dict[str, Any] | None = None) -> None:
         parent = NonRecordingSpan(
             SpanContext(
                 trace_id=trace_id_for(event.run_id),
@@ -79,15 +84,21 @@ class LangfuseAudit(BaseAdapter):
             f"{event.layer}.{event.adapter}",
             context=trace.set_span_in_context(parent),
             start_time=start,
-            attributes=self._attributes(event),
+            attributes=self._attributes(event, content),
         )
         span.end(end_time=start + int(event.latency_ms * 1e6))
 
     @staticmethod
-    def _attributes(event: AuditEvent) -> dict[str, Any]:
+    def _attributes(
+        event: AuditEvent, content: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         attrs: dict[str, Any] = {
             "langfuse.observation.type": "span",
-            "langfuse.observation.input": event.model_dump_json(),
+            "langfuse.observation.input": json.dumps(
+                {"event": event.model_dump(mode="json"), "content": content},
+                default=str,
+                ensure_ascii=False,
+            ),
             "guardrail.layer": event.layer,
             "guardrail.adapter": event.adapter,
             "guardrail.verdict": event.verdict.value,
@@ -95,6 +106,9 @@ class LangfuseAudit(BaseAdapter):
             "guardrail.stage": event.stage,
         }
         if event.stage == "run":
+            if content:
+                attrs["langfuse.trace.input"] = str(content.get("input", ""))
+                attrs["langfuse.trace.output"] = str(content.get("output", ""))
             attrs["gen_ai.operation.name"] = "chat"
             attrs["gen_ai.system"] = "azure.ai.openai"
             for key, name in {
@@ -131,5 +145,5 @@ class LangfuseAudit(BaseAdapter):
         for obs in resp.json().get("data", []):
             raw = obs.get("input")
             if raw:
-                events.append(AuditEvent.model_validate_json(raw))
+                events.append(AuditEvent.model_validate(json.loads(raw)["event"]))
         return sorted(events, key=lambda e: (e.ts, e.event_id))

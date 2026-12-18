@@ -8,11 +8,11 @@ Phase 6 adds the record of what the system did and the way to remove a person fr
 | --- | --- | --- |
 | `AuditTrail` | `layers/audit/trail.py` | Builds one event per guard decision plus a closing run event, redacts them, and writes to every sink. |
 | Postgres sink | `layers/audit/postgres.py` | The system of record. Also holds retention and subject unlinking. |
-| Langfuse sink | `layers/audit/langfuse.py` | A second adapter over OpenTelemetry. One trace per run, one span per event. |
+| Langfuse sink | `layers/audit/langfuse.py` | A second adapter over OpenTelemetry. One trace per run, one span per event, with the run's real text on the run span. |
 | Redaction | `layers/audit/redact.py` | Strips Aadhaar, PAN, mobile, email and UPI patterns from any string that reaches a sink. |
 | Erasure | `governance/erasure.py` | Deletes a person from every store, then searches the whole database to prove it. |
 
-An event holds a hash of the turn's user text, its length, the verdict, reason codes, counts and a keyed hash of the subject. It never holds the text. Redaction is a second line of defence for a stray value in `extra`.
+An event in Postgres holds a hash of the turn's user text, its length, the verdict, reason codes, counts and a keyed hash of the subject. It never holds the text. Redaction is a second line of defence for a stray value in `extra`.
 
 ## Design choices
 
@@ -50,7 +50,8 @@ The API route is `POST /api/subjects/{id}/erase`. It needs the `dpo` role under 
 
 ## Limits
 
-- **Residency.** The Postgres sink is as India resident as the database host. The lab runs it locally. The managed Langfuse project is on the US cloud, so only redacted hashes and codes go there, and a real deployment would self host Langfuse in an Indian region.
+- **Residency.** The Postgres sink is as India resident as the database host. The lab runs it locally.
+- **Langfuse gets the real text.** The run span carries the user text, the answer and the tool steps, because a trace without them is not much use for learning. The lab data is synthetic and the managed project is on the US cloud. In a real deployment Langfuse runs on premises, in an Indian region, and `send_content: false` turns the text off. Postgres, the system of record, still holds only hashes and codes.
 - **Embeddings.** Vectors of a deleted ticket are deleted with it. Vectors of text that was never linked to a subject cannot be found by this workflow.
 - **The scan is string search.** It finds values as written. A value stored in a changed form, such as a number split by spaces in a way the scan does not try, would be missed. The scan tries the common spaced and unspaced Aadhaar forms.
 - **Langfuse erasure.** Nothing identifying is sent, so there is nothing to delete there. If a deployment sends more, it needs the Langfuse delete API in the workflow.

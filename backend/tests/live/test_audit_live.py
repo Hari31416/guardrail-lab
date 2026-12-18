@@ -96,7 +96,9 @@ def test_langfuse_and_postgres_hold_the_same_run(pg: PostgresAudit) -> None:
     lf = REGISTRY.create("audit", "langfuse")
     trail = AuditTrail([pg, lf], salt=SALT)
     run = "lf-" + uuid.uuid4().hex[:8]
-    trail.record(make_events(trail, run))
+    trail.record(
+        make_events(trail, run), content={"input": "synthetic question", "output": "ok"}
+    )
     assert lf.query(run) == pg.query(run) and len(pg.query(run)) == 2
 
 

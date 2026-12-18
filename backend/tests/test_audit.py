@@ -145,3 +145,24 @@ def test_audit_failure_stops_the_answer(monkeypatch: pytest.MonkeyPatch) -> None
     a = agent_mod.Assistant(Echo(), "m", audit=trail(Broken()))  # type: ignore[arg-type]
     with pytest.raises(AuditError):
         a.chat("hi")
+
+
+class ContentSink(MemoryAudit):
+    accepts_content = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.content: list[Any] = []
+
+    def record(self, event: Any, content: Any = None) -> None:  # type: ignore[override]
+        super().record(event)
+        if content is not None:
+            self.content.append(content)
+
+
+def test_content_reaches_only_sinks_that_accept_it() -> None:
+    record, other = MemoryAudit(), ContentSink()
+    t = trail(record, other)
+    t.record(run_events(t), content={"input": "real text"})
+    assert other.content == [{"input": "real text"}]
+    assert "real text" not in "".join(e.model_dump_json() for e in record.query("r1"))

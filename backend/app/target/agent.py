@@ -196,6 +196,13 @@ class Assistant:
                     **usage,
                 },
             )
-            self.audit.record(events)
+            self.audit.record(
+                events,
+                content={
+                    "input": original,
+                    "output": out.answer,
+                    "steps": [st.model_dump() for st in out.steps],
+                },
+            )
         if subject_id is not None:
             chat_store.save_turn(out.run_id, subject_id, original, out.answer)

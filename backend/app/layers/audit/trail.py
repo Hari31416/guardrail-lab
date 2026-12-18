@@ -74,7 +74,12 @@ class AuditTrail:
         )
         return events
 
-    def record(self, events: list[AuditEvent]) -> None:
+    def record(
+        self, events: list[AuditEvent], content: dict[str, Any] | None = None
+    ) -> None:
+        """`content` is the real text of the turn. Only sinks that set
+        `accepts_content` get it, and they get it unredacted. The system of record
+        never does, so it stays hashes and codes."""
         safe = [redact_event(e) for e in events]
         primary, *others = self.sinks
         try:
@@ -84,8 +89,12 @@ class AuditTrail:
             raise AuditError(f"{primary.name} audit write failed") from exc
         for sink in others:
             try:
+                wants = content is not None and getattr(sink, "accepts_content", False)
                 for e in safe:
-                    sink.record(e)
+                    if wants and e.stage == "run":
+                        sink.record(e, content=content)
+                    else:
+                        sink.record(e)
                 flush = getattr(sink, "flush", None)
                 if flush:
                     flush()
