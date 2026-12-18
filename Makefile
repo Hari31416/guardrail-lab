@@ -16,6 +16,10 @@ logs:
 
 test:                        ## contract tests, offline
 	cd backend && uv run pytest
+test-live:                   ## live gateway tests, tiny token volume, needs `make up`
+	cd backend && uv run pytest tests/live -m live
+gateway-setup:               ## create role keys on both gateways, written to .env
+	cd backend && uv run python -m app.layers.gateway.setup litellm && uv run python -m app.layers.gateway.setup bifrost
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests

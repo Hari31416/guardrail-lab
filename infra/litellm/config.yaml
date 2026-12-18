@@ -1,0 +1,33 @@
+# LiteLLM proxy. Upstream is the managed Azure AI Foundry OpenAI-compatible endpoint.
+# Costs below are illustrative prices so budgets can be exercised with a few tokens.
+model_list:
+  - model_name: gpt-oss-120b
+    litellm_params:
+      model: openai/gpt-oss-120b
+      api_base: os.environ/OPENAI_BASE_URL
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+  # A second alias for the same upstream deployment. It exists so per-key model
+  # allowlists can be tested. The endpoint lists other gpt-oss names, but only
+  # gpt-oss-120b is actually deployed.
+  - model_name: gpt-oss-120b-priority
+    litellm_params:
+      model: openai/gpt-oss-120b
+      api_base: os.environ/OPENAI_BASE_URL
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      input_cost_per_token: 0.00002
+      output_cost_per_token: 0.00006
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/LITELLM_DATABASE_URL
+  # Spend logs keep metadata only. Prompts and responses are never stored.
+  store_prompts_in_spend_logs: false
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+  telemetry: false

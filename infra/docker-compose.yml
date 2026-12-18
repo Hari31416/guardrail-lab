@@ -31,5 +31,39 @@ services:
       - ./opa/policies:/policies:ro
     mem_limit: 256m
 
+  litellm:
+    # main-stable pinned by digest, 17 December 2026.
+    image: ghcr.io/berriai/litellm-database@sha256:d8cd8c5b8bde7e3959b22f5adbd5492d5a12be143173ebb1c7a4f30d07028005
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:?set in .env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set in .env}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set in .env}
+      LITELLM_DATABASE_URL: ${LITELLM_DATABASE_URL:?set in .env}
+      LITELLM_TELEMETRY: "False"
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1536m
+
+  bifrost:
+    # Second gateway, used to prove the gateway layer is swappable.
+    image: maximhq/bifrost:v2.9.1
+    restart: unless-stopped
+    environment:
+      BIFROST_SETUP_TOKEN: ${BIFROST_SETUP_TOKEN:?set in .env}
+    ports:
+      - "127.0.0.1:${BIFROST_PORT:-8080}:8080"
+    volumes:
+      - bifrostdata:/app/data
+    mem_limit: 768m
+
 volumes:
+  bifrostdata:
   pgdata:
