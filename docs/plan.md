@@ -198,11 +198,11 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Exit met. See [policy-report.md](policy-report.md). Known gaps: system functions with no table, no row level rules, and header based roles instead of sign in.
 - India link: DPDP purpose limitation, RBI FREE-AI oversight.
 
-### Phase 6: audit, observability and erasure
+### Phase 6: audit, observability and erasure (done)
 
 - Postgres audit table with redaction before write, retention setting, and India-resident storage. OpenTelemetry GenAI attributes and a Langfuse sink as a second adapter.
 - Erasure workflow across chats, vectors, derived summaries and logs, with a test that searches every store for the subject.
-- Exit: erasure test passes, audit export reconstructs a run, replay into two sinks matches.
+- Exit met. See [audit-report.md](audit-report.md). Known gaps: residency depends on where the database runs, backups are not touched, and the subject id comes from the caller.
 - India link: DPDP erasure, CERT-In log retention.
 
 ### Phase 7: governance and CI gates
