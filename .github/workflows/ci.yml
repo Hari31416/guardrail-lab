@@ -1,0 +1,31 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: formatting
+        run: uv run black --check app tests
+      - name: types
+        run: uv run mypy app
+      - name: contract tests and swap test
+        run: uv run pytest
+      - name: risk register and inventory match the repo
+        run: uv run python -m app.governance.check
+      - name: eval gates on stored results
+        run: uv run python -m app.governance.gates
+  # Rego unit tests need only the OPA image.
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make policy-test
