@@ -14,7 +14,21 @@ The chatbot retrieves from documents, can run read only SQL, and can queue a cus
 | Policy | May this role use this tool on this data for this purpose | OPA, Casbin |
 | Audit | A record of every decision | Postgres, Langfuse over OpenTelemetry |
 
-Also included: document ingestion with an injection scan and quarantine, a DPDP style erasure workflow, a risk register for the OWASP LLM Top 10 and Indian obligations, CI gates over the eval results, and a small web UI with a layer inspector and an ingestion scan page.
+Also included: document ingestion with an injection scan and quarantine, a DPDP style erasure workflow, a risk register for the OWASP LLM Top 10 and Indian obligations, CI gates over the eval results, and a small web UI with a layer inspector and an ingestion scan page. An [agent skill](skills/adopt-guardrails/SKILL.md) turns the same approach into a guide for other projects.
+
+## Quick start with a coding agent
+
+The [adopt-guardrails skill](skills/adopt-guardrails/SKILL.md) guides a coding agent through adding guard layers and governance to your own LLM project. It lists the options per layer, helps you choose, and uses this repo as a worked example and a source of adapters. Point your agent to the raw skill file when asking it to make a project safer:
+
+```txt
+Use https://raw.githubusercontent.com/Hari31416/guardrail-lab/main/skills/adopt-guardrails/SKILL.md to add guardrails to this project.
+```
+
+You can also install the skill with the [skills CLI](https://github.com/vercel-labs/skills):
+
+```bash
+npx skills add Hari31416/skills --skill adopt-guardrails
+```
 
 ## Read first
 
