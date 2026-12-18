@@ -106,15 +106,27 @@ def create_app(profile_name: str | None = None) -> FastAPI:
             adapter = REGISTRY.create(layer, body.adapter)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        if layer == "pii":
-            return adapter.analyze(body.text, lang=body.lang, stage=body.stage)  # type: ignore[no-any-return]
-        if layer == "safety":
-            return adapter.classify(body.text, lang=body.lang, stage=body.stage)  # type: ignore[no-any-return]
-        if layer == "injection":
-            return adapter.score(body.text, lang=body.lang)  # type: ignore[no-any-return]
-        if layer == "validation":
-            return adapter.validate(body.text, **body.extra)  # type: ignore[no-any-return]
-        return adapter.decide(PolicyRequest(**body.extra))  # type: ignore[no-any-return]
+        try:
+            if layer == "pii":
+                return adapter.analyze(body.text, lang=body.lang, stage=body.stage)  # type: ignore[no-any-return]
+            if layer == "safety":
+                return adapter.classify(body.text, lang=body.lang, stage=body.stage)  # type: ignore[no-any-return]
+            if layer == "injection":
+                return adapter.score(body.text, lang=body.lang)  # type: ignore[no-any-return]
+            if layer == "validation":
+                return adapter.validate(body.text, **body.extra)  # type: ignore[no-any-return]
+            return adapter.decide(PolicyRequest(**body.extra))  # type: ignore[no-any-return]
+        except Exception as exc:  # demo routes only, so say what broke
+            logger.warning("debug run of %s failed: %s", body.adapter, exc)
+            hint = (
+                " Is the service it needs running? Qwen3Guard needs Ollama (make ollama-up)."
+                if "onnect" in f"{type(exc).__name__} {exc}"
+                else ""
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"{body.adapter} failed: {type(exc).__name__}.{hint}",
+            ) from exc
 
     assistant_holder: dict[str, Assistant] = {}
 
