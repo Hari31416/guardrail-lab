@@ -211,10 +211,11 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - CI gate: contract tests, PII and injection regression sets, and a promptfoo run must pass thresholds.
 - Exit met. See [governance-report.md](governance-report.md). Every row has a status and a written reason, enforced by `make governance`. garak is still deferred.
 
-### Phase 8, optional: minimal frontend
+### Phase 8, optional: minimal frontend (done)
 
 - Chat view with the AI disclosure, citations, a visible policy outcome, and the run audit link. Nothing decorative.
 - A layer inspector page that runs pasted text through chosen adapters side by side, as described in the demo mode section.
+- Built with Vite, React and shadcn in `frontend/`, see its README. Type checks and the build pass and the API paths were checked through the dev proxy. Browser behaviour was not tested.
 
 ## 7. Evaluation and swap proof
 
