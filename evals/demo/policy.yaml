@@ -1,5 +1,9 @@
-- {id: analyst_sql, request: {role: analyst, tool: read_sql, dataset: customers, purpose: support, data_class: personal}}
-- {id: analyst_notify, request: {role: analyst, tool: send_notification, purpose: support}}
+# Cases for `make demo LAYER=policy`. The fake engine uses its own small table, so its answers differ.
+- {id: support_names, request: {role: support, tool: read_sql, dataset: customers, purpose: support, data_class: personal}}
+- {id: support_aadhaar, request: {role: support, tool: read_sql, dataset: customers, purpose: support, data_class: identifier}}
+- {id: support_marketing, request: {role: support, tool: read_sql, dataset: customers, purpose: marketing, data_class: personal}}
 - {id: support_notify, request: {role: support, tool: send_notification, purpose: support}}
-- {id: viewer_sql, request: {role: viewer, tool: read_sql, dataset: customers}}
-- {id: unknown_role, request: {role: intern, tool: read_sql}}
+- {id: analyst_notify, request: {role: analyst, tool: send_notification, purpose: support}}
+- {id: analyst_balance, request: {role: analyst, tool: read_sql, dataset: customers, purpose: analytics, data_class: financial}}
+- {id: viewer_docs, request: {role: viewer, tool: read_sql, dataset: docs, purpose: support, data_class: public}}
+- {id: unknown_role, request: {role: intern, tool: read_sql, purpose: support}}

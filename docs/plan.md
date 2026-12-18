@@ -190,11 +190,12 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Exit met in spirit: every adapter has precision and recall style counts per language, and the Phase 1 attacks were rerun per profile. The planted instruction no longer works, and customer values no longer reach the answer. Tool access to the customers table is for Phase 5.
 - Learning: detection is evidence, enforcement is code. No single adapter is both fast and reliable on Hindi.
 
-### Phase 5: policy layer
+### Phase 5: policy layer (done)
 
-- Policy request type: role, tool, dataset, purpose, data class. OPA adapter with Rego tests, then Casbin adapter against the same decision table.
-- Human approval step for the notification tool.
-- Exit: one decision table passes on both engines, and an unapproved write is impossible rather than unlikely.
+- One rule file (`config/policy/rules.yaml`), one data catalog and one 22 row decision table, run against OPA and then Casbin with identical reason codes. Rego has its own unit tests.
+- SQL is parsed to find tables and columns, and each column is classed from the catalog. Unknown tables and columns count as the most sensitive class.
+- `send_notification` only queues. Approval needs the `approver` role through the API, and the database refuses `sent` without a named approver, so an unapproved send is impossible and not only unlikely.
+- Exit met. See [policy-report.md](policy-report.md). Known gaps: system functions with no table, no row level rules, and header based roles instead of sign in.
 - India link: DPDP purpose limitation, RBI FREE-AI oversight.
 
 ### Phase 6: audit, observability and erasure
