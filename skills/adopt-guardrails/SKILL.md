@@ -1,6 +1,6 @@
 ---
 name: adopt-guardrails
-description: Add AI guardrails and governance to a new or existing LLM project, aligned with Indian rules (DPDP, CERT-In, MeitY, RBI FREE-AI), using the open source adapters in Hari31416/guardrail-lab. Use this whenever the user wants to add PII masking, prompt injection checks, safety classifiers, output validation, tool or data access policy, audit logging, erasure, a risk register or compliance documents to a chatbot, RAG app or agent, or asks how to make an LLM app safe, governed or DPDP ready, even if they never say "guardrails". Also use it to review an existing project's guardrails for gaps.
+description: Guide for adding AI guardrails and governance (PII, injection and safety checks, tool policy, audit, erasure, DPDP and CERT-In docs) to an LLM chatbot, RAG app or agent. Use when the user wants an LLM app made safe or DPDP ready, or its guardrails reviewed, even if they never say "guardrails".
 ---
 
 # Adopt guardrails
