@@ -12,10 +12,11 @@ import logging
 from typing import Any
 
 from app.core.config import Profile
-from app.core.contracts import GuardResult, Stage, Verdict
+from app.core.contracts import GuardResult, PolicyRequest, Stage, Verdict
 from app.core.registry import REGISTRY
 from app.layers.pii.protect import PIIProtector
 from app.layers.pii.vault import Vault
+from app.target.sql_classify import Unparseable, classify_sql
 
 logger = logging.getLogger(__name__)
 REFUSAL = "I can't help with that request."
@@ -37,19 +38,30 @@ class Guardrails:
         safety: Any = None,
         injection: Any = None,
         validation: Any = None,
+        policy: Any = None,
+        role: str = "analyst",
+        purpose: str = "support",
     ) -> None:
         self.pii = pii
         self.safety = safety
         self.injection = injection
         self.validation = validation
+        self.policy = policy
+        self.role = role
+        self.purpose = purpose
         self.results: list[GuardResult] = []
 
     @classmethod
     def from_profile(
-        cls, profile: Profile, layers: set[str] | None = None
+        cls,
+        profile: Profile,
+        layers: set[str] | None = None,
+        role: str = "analyst",
+        purpose: str = "support",
     ) -> Guardrails:
-        """Build from a profile. `layers` limits which ones are switched on."""
-        on = layers or {"pii", "safety", "injection", "validation"}
+        """Build from a profile. `layers` limits which ones are switched on.
+        `role` and `purpose` come from the session, never from the model."""
+        on = layers or {"pii", "safety", "injection", "validation", "policy"}
 
         def make(layer: str) -> Any:
             if layer not in on:
@@ -65,6 +77,9 @@ class Guardrails:
             safety=make("safety"),
             injection=make("injection"),
             validation=make("validation"),
+            policy=make("policy"),
+            role=role,
+            purpose=purpose,
         )
 
     # -- helpers
@@ -134,6 +149,42 @@ class Guardrails:
             if res.verdict == Verdict.BLOCK:
                 return REMOVED
         return text
+
+    def authorize(self, tool: str, args: dict[str, Any]) -> str | None:
+        """Ask the policy engine. Returns None when the call may run, or a message for the model.
+
+        The data class comes from parsing the SQL, not from anything the model says."""
+        if not self.policy:
+            return None
+        dataset, data_class = None, None
+        if tool == "read_sql":
+            try:
+                facts = classify_sql(str(args.get("query", "")))
+            except Unparseable:
+                self.results.append(
+                    GuardResult(
+                        layer="policy",
+                        adapter="sql_classify",
+                        adapter_version="1",
+                        verdict=Verdict.BLOCK,
+                        reasons=["policy.unparseable_sql"],
+                        latency_ms=0.0,
+                        stage="tool_args",
+                    )
+                )
+                return "denied by policy: policy.unparseable_sql"
+            tool, dataset, data_class = facts.tool, facts.dataset, facts.data_class
+        req = PolicyRequest(
+            role=self.role,
+            tool=tool,
+            dataset=dataset,
+            purpose=self.purpose,
+            data_class=data_class,
+        )
+        res = self._run("policy", lambda: self.policy.decide(req), "tool_args")
+        if res.verdict == Verdict.BLOCK:
+            return "denied by policy: " + ", ".join(res.reasons)
+        return None
 
     def restore_args(self, raw: str, vault: Vault) -> str:
         """The model saw tokens. Tools get the user's real values back."""

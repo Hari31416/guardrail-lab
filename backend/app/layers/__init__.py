@@ -43,3 +43,9 @@ def load_builtin() -> None:
         "nemo_guardrails": "nemo:NeMoValidator",
     }.items():
         REGISTRY.register_lazy("validation", name, f"app.layers.validation.{cls}")
+
+    for name, cls in {
+        "opa": "opa:OPAPolicy",
+        "casbin": "casbin_adapter:CasbinPolicy",
+    }.items():
+        REGISTRY.register_lazy("policy", name, f"app.layers.policy.{cls}")

@@ -132,7 +132,8 @@ class Assistant:
                 for call in out.tool_calls:
                     try:
                         args = json.loads(guards.restore_args(call.arguments, vault))
-                        result = tools.TOOLS[call.name](**args)
+                        denied = guards.authorize(call.name, args)
+                        result = denied if denied else tools.TOOLS[call.name](**args)
                     except (
                         Exception
                     ) as exc:  # a bad call goes back to the model as text

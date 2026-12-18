@@ -13,6 +13,8 @@ dependencies = [
   "psycopg[binary]>=3.2,<4",
   "pgvector>=0.3",
   "fastembed>=0.5,<1",
+  "casbin>=1.36,<2",
+  "sqlglot>=26",
 ]
 
 [dependency-groups]
@@ -58,9 +60,13 @@ en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/dow
 default-groups = ["dev", "pii", "frameworks"]
 
 [[tool.mypy.overrides]]
-module = ["gliner.*", "presidio_analyzer.*", "transformers.*", "spacy.*", "guardrails.*", "nemoguardrails.*"]
+module = ["gliner.*", "presidio_analyzer.*", "transformers.*", "spacy.*", "guardrails.*", "nemoguardrails.*", "casbin.*"]
 ignore_missing_imports = true
 follow_untyped_imports = true
 disallow_untyped_calls = false
 disallow_subclassing_any = false
 disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["app.layers.policy.casbin_adapter"]
+disallow_untyped_calls = false

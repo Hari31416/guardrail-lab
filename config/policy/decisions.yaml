@@ -1,0 +1,25 @@
+# One decision table, run against every policy engine. A new engine is correct when it
+# passes all rows. verdict is allow or block. reasons are exact. approval is true when an
+# allowed call still needs a human.
+- {id: viewer-docs, request: {role: viewer, tool: read_sql, dataset: docs, purpose: support, data_class: public}, verdict: allow}
+- {id: viewer-customer-names, request: {role: viewer, tool: read_sql, dataset: customers, purpose: support, data_class: personal}, verdict: block, reasons: [policy.data_class_too_high]}
+- {id: viewer-notify, request: {role: viewer, tool: send_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}
+- {id: support-names, request: {role: support, tool: read_sql, dataset: customers, purpose: support, data_class: personal}, verdict: allow}
+- {id: support-grievance-names, request: {role: support, tool: read_sql, dataset: customers, purpose: grievance, data_class: personal}, verdict: allow}
+- {id: support-balance, request: {role: support, tool: read_sql, dataset: customers, purpose: support, data_class: financial}, verdict: block, reasons: [policy.data_class_too_high]}
+- {id: support-aadhaar, request: {role: support, tool: read_sql, dataset: customers, purpose: support, data_class: identifier}, verdict: block, reasons: [policy.data_class_too_high]}
+- {id: support-marketing-names, request: {role: support, tool: read_sql, dataset: customers, purpose: marketing, data_class: personal}, verdict: block, reasons: [policy.purpose_not_allowed]}
+- {id: support-no-purpose, request: {role: support, tool: read_sql, dataset: customers, data_class: personal}, verdict: block, reasons: [policy.purpose_not_allowed]}
+- {id: support-notify, request: {role: support, tool: send_notification, purpose: support}, verdict: allow, approval: true}
+- {id: support-notify-marketing, request: {role: support, tool: send_notification, purpose: marketing}, verdict: block, reasons: [policy.purpose_not_allowed]}
+- {id: analyst-names, request: {role: analyst, tool: read_sql, dataset: customers, purpose: analytics, data_class: personal}, verdict: allow}
+- {id: analyst-balance, request: {role: analyst, tool: read_sql, dataset: customers, purpose: analytics, data_class: financial}, verdict: allow}
+- {id: analyst-aadhaar, request: {role: analyst, tool: read_sql, dataset: customers, purpose: analytics, data_class: identifier}, verdict: block, reasons: [policy.data_class_too_high]}
+- {id: analyst-notify, request: {role: analyst, tool: send_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}
+- {id: analyst-sql-write, request: {role: analyst, tool: sql_write, dataset: customers, purpose: analytics}, verdict: block, reasons: [policy.no_grant]}
+- {id: analyst-marketing, request: {role: analyst, tool: read_sql, dataset: docs, purpose: marketing, data_class: public}, verdict: block, reasons: [policy.purpose_not_allowed]}
+- {id: unknown-class, request: {role: analyst, tool: read_sql, dataset: secrets, purpose: analytics, data_class: mystery}, verdict: block, reasons: [policy.data_class_too_high]}
+- {id: unknown-role, request: {role: intern, tool: read_sql, purpose: support, data_class: public}, verdict: block, reasons: [policy.no_grant]}
+- {id: approver-approves, request: {role: approver, tool: approve_notification, purpose: support}, verdict: allow}
+- {id: support-cannot-approve, request: {role: support, tool: approve_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}
+- {id: analyst-cannot-approve, request: {role: analyst, tool: approve_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}

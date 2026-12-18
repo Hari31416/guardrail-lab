@@ -1,0 +1,14 @@
+# The single source of truth for who may use which tool, on what data, for what purpose.
+# Both policy engines read this file. OPA gets it as data, Casbin as policy rows.
+#
+# classes run from least to most sensitive. A grant allows data up to max_class.
+# purposes lists the purposes a grant is valid for, and "*" means any (DPDP purpose limitation).
+# approval marks tools whose result still needs a human before it takes effect.
+classes: [public, internal, personal, financial, identifier]
+grants:
+  - {role: viewer, tool: read_sql, max_class: public, purposes: ["*"]}
+  - {role: support, tool: read_sql, max_class: personal, purposes: [support, grievance]}
+  - {role: support, tool: send_notification, purposes: [support, grievance], approval: true}
+  - {role: analyst, tool: read_sql, max_class: financial, purposes: [analytics, support]}
+  # The approver is a human reviewer. The model has no tool that acts as this role.
+  - {role: approver, tool: approve_notification, purposes: [support, grievance]}

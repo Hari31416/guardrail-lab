@@ -127,7 +127,7 @@ class TestValidation:
 
 
 # -------------------------------------------------------------- policy
-@pytest.mark.parametrize("name", adapters("policy"))
+@pytest.mark.parametrize("name", adapters("policy", needs_service=frozenset({"opa"})))
 class TestPolicy:
     def test_shape(self, name: str) -> None:
         a = make("policy", name)
@@ -144,7 +144,9 @@ class TestPolicy:
         assert res.verdict == Verdict.BLOCK and res.reasons
 
     def test_decision_table(self, name: str) -> None:
-        """The shared decision table every policy engine must reproduce."""
+        """The fake engine's own table. Real engines use tests/test_policy_table.py."""
+        if name != "fake":
+            pytest.skip("real engines run the full table in tests/test_policy_table.py")
         a = make("policy", name)
         table = [
             ("analyst", "read_sql", Verdict.ALLOW),

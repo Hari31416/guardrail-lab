@@ -5,6 +5,6 @@ pii: {adapter: presidio, names: false}
 safety: {adapter: fake}
 injection: {adapter: deberta_v2, threshold: 0.9}
 validation: {adapter: guardrails_ai}
-policy: {adapter: opa, url: "http://localhost:8181"}
+policy: {adapter: casbin}
 audit:
   - {adapter: postgres}

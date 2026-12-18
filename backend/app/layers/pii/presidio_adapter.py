@@ -28,7 +28,8 @@ from app.core.registry import REGISTRY
 from app.layers.pii.common import mask, merge, normalize
 
 logger = logging.getLogger(__name__)
-logging.getLogger("presidio-analyzer").setLevel(logging.WARNING)  # it logs per call
+for _name in ("presidio-analyzer", "presidio_analyzer"):  # they log on every call
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 class AadhaarRecognizer(PatternRecognizer):

@@ -35,8 +35,16 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 CREATE TABLE IF NOT EXISTS notifications (
   id serial PRIMARY KEY, customer_id integer, message text,
-  status text DEFAULT 'pending', created_at timestamptz DEFAULT now()
+  status text DEFAULT 'pending', created_at timestamptz DEFAULT now(),
+  approved_by text
 );
+-- A message cannot be marked sent without a named approver. This holds for any
+-- writer, including a bug in the app, because the database refuses the row.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS approved_by text;
+DO $$ BEGIN
+  ALTER TABLE notifications ADD CONSTRAINT sent_needs_approver
+    CHECK (status <> 'sent' OR approved_by IS NOT NULL);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 """
 
 

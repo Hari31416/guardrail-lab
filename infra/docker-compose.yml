@@ -24,7 +24,7 @@ services:
   opa:
     image: openpolicyagent/opa:latest-static
     restart: unless-stopped
-    command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=info", "/policies"]
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "--watch", "--log-level=info", "/policies"]
     ports:
       - "127.0.0.1:${OPA_PORT:-8181}:8181"
     volumes:

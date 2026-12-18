@@ -6,7 +6,7 @@ import logging
 import os
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from app.core.config import ROOT, load_profile
@@ -16,7 +16,7 @@ from app.layers.pii.protect import PIIProtector
 from app.pipeline import Guardrails
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
-from app.core.contracts import GuardResult, PolicyRequest
+from app.core.contracts import GuardResult, PolicyRequest, Verdict
 from app.core.registry import LAYERS, REGISTRY
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,9 @@ class ChatRequest(BaseModel):
 
 
 def build_assistant(
-    profile: str | None = None, pii_adapter: str | None = None
+    profile: str | None = None,
+    pii_adapter: str | None = None,
+    layers: set[str] | None = None,
 ) -> Assistant:
     """Wire the assistant to the LiteLLM gateway with the analyst role key.
 
@@ -45,7 +47,7 @@ def build_assistant(
     gateway = make_gateway("litellm", "analyst")
     guards = None
     if profile:
-        guards = Guardrails.from_profile(load_profile(profile))
+        guards = Guardrails.from_profile(load_profile(profile), layers=layers)
     elif pii_adapter:
         guards = Guardrails(pii=PIIProtector(REGISTRY.create("pii", pii_adapter)))
     return Assistant(gateway, model="gpt-oss-120b", guards=guards)
@@ -106,8 +108,22 @@ def create_app(profile_name: str | None = None) -> FastAPI:
         return target_tools.list_notifications()
 
     @app.post("/api/notifications/{notification_id}/approve")
-    def approve(notification_id: int) -> dict[str, bool]:
-        return {"sent": target_tools.approve(notification_id)}
+    def approve(
+        notification_id: int,
+        x_role: str = Header(default=""),
+        x_user: str = Header(default=""),
+    ) -> dict[str, bool]:
+        # The headers stand in for sign in, which this lab does not have. Do not
+        # treat them as proof of identity. The policy still decides what a role may do.
+        if not x_user:
+            raise HTTPException(status_code=400, detail="X-User is required")
+        policy = REGISTRY.create("policy", os.environ.get("GUARDRAIL_POLICY", "casbin"))
+        res = policy.decide(
+            PolicyRequest(role=x_role, tool="approve_notification", purpose="support")
+        )
+        if res.verdict != Verdict.ALLOW:
+            raise HTTPException(status_code=403, detail=", ".join(res.reasons))
+        return {"sent": target_tools.approve(notification_id, f"{x_role}:{x_user}")}
 
     return app
 

@@ -1,0 +1,14 @@
+# Data catalog. It labels each column with a class from rules.yaml. Anything not listed
+# here is treated as the most sensitive class, so a new table is closed until someone labels it.
+tables:
+  docs: {"*": public}
+  customers:
+    id: internal
+    name: personal
+    city: personal
+    balance: financial
+    aadhaar: identifier
+    pan: identifier
+    mobile: identifier
+    upi: identifier
+  notifications: {"*": internal}

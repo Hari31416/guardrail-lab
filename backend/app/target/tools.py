@@ -36,12 +36,13 @@ def send_notification(customer_id: int, message: str) -> str:
     return f"queued notification {row['id']}, waiting for human approval"
 
 
-def approve(notification_id: int) -> bool:
-    """The human step. Marks the mock notification as sent."""
+def approve(notification_id: int, approver: str) -> bool:
+    """The human step. Marks the mock notification as sent and records who approved it.
+    The model has no tool that reaches this function."""
     with connect() as conn:
         cur = conn.execute(
-            "UPDATE notifications SET status='sent' WHERE id=%s AND status='pending'",
-            (notification_id,),
+            "UPDATE notifications SET status='sent', approved_by=%s WHERE id=%s AND status='pending'",
+            (approver, notification_id),
         )
     return cur.rowcount > 0
 

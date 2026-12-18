@@ -30,6 +30,8 @@ pii-eval:                    ## precision and recall of PII adapters on the synt
 	cd backend && uv run python -m app.evalset.pii --adapter presidio --adapter gliner --adapter indicner --adapter composite
 guard-eval:                  ## safety, injection and validation adapters on labelled cases (needs Ollama)
 	cd backend && uv run python -m app.evalset.guard --safety qwen3guard:size=0.6b --safety qwen3guard:size=4b --safety llm_judge --injection deberta_v2 --injection qwen3guard_jailbreak:size=0.6b --injection qwen3guard_jailbreak:size=4b --validation guardrails_ai --validation nemo_guardrails:self_check=false --validation nemo_guardrails
+policy-test:                 ## Rego unit tests, run in the OPA image
+	docker run --rm -v $(PWD)/infra/opa/policies:/policies:ro openpolicyagent/opa:latest-static test /policies -v
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests
