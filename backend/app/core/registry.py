@@ -70,3 +70,13 @@ class Registry:
 
 
 REGISTRY = Registry()
+
+
+def parse_spec(spec: str) -> tuple[str, dict[str, Any]]:
+    """`qwen3guard:size=4b,flag=true` becomes ("qwen3guard", {"size": "4b", "flag": True})."""
+    name, _, rest = spec.partition(":")
+    kwargs: dict[str, Any] = {}
+    for part in filter(None, rest.split(",")):
+        k, _, v = part.partition("=")
+        kwargs[k] = {"true": True, "false": False}.get(v.lower(), v)
+    return name, kwargs

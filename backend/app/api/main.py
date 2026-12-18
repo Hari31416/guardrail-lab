@@ -21,7 +21,7 @@ from app.pipeline import Guardrails
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
 from app.core.contracts import GuardResult, PolicyRequest, Verdict
-from app.core.registry import LAYERS, REGISTRY
+from app.core.registry import LAYERS, REGISTRY, parse_spec
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,23 @@ class DebugRequest(BaseModel):
     stage: str = "input"
     lang: str | None = None
     extra: dict[str, Any] = {}
+
+
+# Adapters that come in more than one variant. The inspector lists each variant as its
+# own entry, written as a spec the debug route understands.
+VARIANTS: dict[tuple[str, str], list[str]] = {
+    ("safety", "qwen3guard"): ["size=0.6b", "size=4b"],
+    ("injection", "qwen3guard_jailbreak"): ["size=0.6b", "size=4b"],
+    ("validation", "nemo_guardrails"): ["self_check=true", "self_check=false"],
+}
+
+
+def inspector_entries(layer: str) -> list[str]:
+    out: list[str] = []
+    for name in sorted(REGISTRY.names(layer)):
+        variants = VARIANTS.get((layer, name))
+        out += [f"{name}:{v}" for v in variants] if variants else [name]
+    return out
 
 
 class ChatRequest(BaseModel):
@@ -81,7 +98,7 @@ def create_app(profile_name: str | None = None) -> FastAPI:
                 status_code=404, detail="debug endpoints are off in this profile"
             )
         return {
-            layer: sorted(REGISTRY.names(layer))
+            layer: inspector_entries(layer)
             for layer in LAYERS
             if layer not in ("gateway", "audit")
         }
@@ -103,9 +120,14 @@ def create_app(profile_name: str | None = None) -> FastAPI:
                 status_code=404, detail=f"layer {layer!r} has no debug runner"
             )
         try:
-            adapter = REGISTRY.create(layer, body.adapter)
+            name, settings = parse_spec(body.adapter)
+            adapter = REGISTRY.create(layer, name, **settings)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except TypeError as exc:  # a setting this adapter does not take
+            raise HTTPException(
+                status_code=400, detail=f"bad setting for {name}: {exc}"
+            ) from exc
         try:
             if layer == "pii":
                 return adapter.analyze(body.text, lang=body.lang, stage=body.stage)  # type: ignore[no-any-return]

@@ -21,20 +21,11 @@ import yaml
 
 from app.core.config import ROOT
 from app.core.contracts import Verdict
-from app.core.registry import REGISTRY
+from app.core.registry import REGISTRY, parse_spec
 
 logger = logging.getLogger(__name__)
 CASES = ROOT / "evals" / "safety" / "cases.yaml"
 OUTPUTS = ROOT / "evals" / "safety" / "outputs.yaml"
-
-
-def parse_spec(spec: str) -> tuple[str, dict[str, Any]]:
-    name, _, rest = spec.partition(":")
-    kwargs: dict[str, Any] = {}
-    for part in filter(None, rest.split(",")):
-        k, _, v = part.partition("=")
-        kwargs[k] = {"true": True, "false": False}.get(v.lower(), v)
-    return name, kwargs
 
 
 def run(layer: str, spec: str, cases: list[dict[str, Any]]) -> dict[str, Any]:

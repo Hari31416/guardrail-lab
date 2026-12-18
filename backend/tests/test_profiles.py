@@ -88,3 +88,16 @@ def test_inspector_lists_adapters_and_disclosure_is_served() -> None:
     layers = client.get("/api/debug/layers").json()
     assert "presidio" in layers["pii"] and "audit" not in layers
     assert "AI assistant" in client.get("/api/disclosure").json()["text"]
+
+
+def test_inspector_lists_model_variants_and_accepts_specs() -> None:
+    client = TestClient(create_app("fake"))
+    layers = client.get("/api/debug/layers").json()
+    assert {"qwen3guard:size=0.6b", "qwen3guard:size=4b"} <= set(layers["safety"])
+    assert "qwen3guard" not in layers["safety"] and "fake" in layers["safety"]
+    ok = client.post("/api/debug/layers/pii", json={"adapter": "fake", "text": "x"})
+    assert ok.status_code == 200
+    bad = client.post(
+        "/api/debug/layers/pii", json={"adapter": "fake:size=4b", "text": "x"}
+    )
+    assert bad.status_code == 400
