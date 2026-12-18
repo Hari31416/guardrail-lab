@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+import uuid
 from typing import Any
 
 from pydantic import BaseModel
 
 from app.core.contracts import ChatMessage, GuardResult
+from app.layers.audit.trail import AuditTrail
 from app.layers.gateway.base import GatewayClient
 from app.pipeline import Blocked, Guardrails
 from app.layers.pii.vault import Vault
-from app.target import rag, tools
+from app.target import chat_store, rag, tools
 
 logger = logging.getLogger(__name__)
 MAX_STEPS = 3
@@ -67,6 +70,7 @@ class Step(BaseModel):
 
 
 class ChatOutput(BaseModel):
+    run_id: str = ""
     answer: str
     steps: list[Step]
     tokens: int = 0
@@ -80,27 +84,36 @@ class Assistant:
         gateway: GatewayClient,
         model: str,
         guards: Guardrails | None = None,
+        audit: AuditTrail | None = None,
     ) -> None:
         self.gateway = gateway
         self.model = model
         self.guards = guards
+        self.audit = audit
 
-    def chat(self, user_text: str) -> ChatOutput:
+    def chat(self, user_text: str, subject_id: int | None = None) -> ChatOutput:
         guards = self.guards or Guardrails()
         guards.results = []
         steps: list[Step] = []
         vault = Vault()
+        run_id = uuid.uuid4().hex
+        started = time.perf_counter()
+        original = user_text
+        usage = {"input_tokens": 0, "output_tokens": 0}
 
         def done(
             answer: str, tokens: int, blocked: list[str] | None = None
         ) -> ChatOutput:
-            return ChatOutput(
+            out = ChatOutput(
+                run_id=run_id,
                 answer=answer,
                 steps=steps,
                 tokens=tokens,
                 guards=list(guards.results),
                 blocked=blocked or [],
             )
+            self._remember(out, original, subject_id, started, usage)
+            return out
 
         try:
             user_text = guards.user_input(user_text, vault)
@@ -121,6 +134,8 @@ class Assistant:
                     messages, model=self.model, max_tokens=700, tools=TOOL_SPECS
                 )
                 tokens += out.prompt_tokens + out.completion_tokens
+                usage["input_tokens"] += out.prompt_tokens
+                usage["output_tokens"] += out.completion_tokens
                 if not out.tool_calls:
                     steps.append(Step(kind="answer", detail={}))
                     return done(guards.output(out.text.strip(), vault), tokens)
@@ -156,3 +171,31 @@ class Assistant:
         except Blocked as blocked:
             steps.append(Step(kind="blocked", detail={"reasons": blocked.reasons}))
             return done(blocked.message, 0, blocked.reasons)
+
+    def _remember(
+        self,
+        out: ChatOutput,
+        original: str,
+        subject_id: int | None,
+        started: float,
+        usage: dict[str, int],
+    ) -> None:
+        """Write the audit trail and, for a known subject, the chat history.
+        An audit failure raises, so a run with no record never returns an answer."""
+        if self.audit:
+            events = self.audit.events_for_run(
+                run_id=out.run_id,
+                user_text=original,
+                results=out.guards,
+                subject_id=subject_id,
+                outcome="blocked" if out.blocked else "answered",
+                info={
+                    "model": self.model,
+                    "tool_calls": sum(1 for s in out.steps if s.kind == "tool"),
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                    **usage,
+                },
+            )
+            self.audit.record(events)
+        if subject_id is not None:
+            chat_store.save_turn(out.run_id, subject_id, original, out.answer)

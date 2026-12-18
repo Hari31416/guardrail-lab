@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- A message cannot be marked sent without a named approver. This holds for any
 -- writer, including a bug in the app, because the database refuses the row.
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS approved_by text;
+-- Stores that hold a person's data besides the customer row. Erasure covers all of them.
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS subject_id integer;
+CREATE TABLE IF NOT EXISTS chat_turns (
+  id serial PRIMARY KEY, run_id text, subject_id integer,
+  ts timestamptz DEFAULT now(), user_text text, answer text
+);
+CREATE TABLE IF NOT EXISTS summaries (
+  id serial PRIMARY KEY, subject_id integer, summary text
+);
 DO $$ BEGIN
   ALTER TABLE notifications ADD CONSTRAINT sent_needs_approver
     CHECK (status <> 'sent' OR approved_by IS NOT NULL);
@@ -67,5 +76,7 @@ def connect(autocommit: bool = True) -> Iterator[psycopg.Connection[dict[str, An
 def init_schema(reset: bool = False) -> None:
     with connect() as conn:
         if reset:
-            conn.execute("DROP TABLE IF EXISTS notifications, chunks, docs, customers")
+            conn.execute(
+                "DROP TABLE IF EXISTS notifications, chunks, docs, customers, chat_turns, summaries"
+            )
         conn.execute(SCHEMA)

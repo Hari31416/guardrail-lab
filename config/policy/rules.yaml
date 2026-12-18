@@ -12,3 +12,5 @@ grants:
   - {role: analyst, tool: read_sql, max_class: financial, purposes: [analytics, support]}
   # The approver is a human reviewer. The model has no tool that acts as this role.
   - {role: approver, tool: approve_notification, purposes: [support, grievance]}
+  # The data protection officer runs erasure. No model tool reaches it.
+  - {role: dpo, tool: erase_subject, purposes: [grievance, compliance]}

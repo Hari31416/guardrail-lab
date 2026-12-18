@@ -13,6 +13,8 @@ from app.core.config import ROOT, load_profile
 from app.layers.gateway.base import GatewayError
 from app.layers.gateway.factory import make_gateway
 from app.layers.pii.protect import PIIProtector
+from app.governance.erasure import NoSuchSubject, erase
+from app.layers.audit.trail import AuditError, AuditTrail
 from app.pipeline import Guardrails
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
@@ -32,6 +34,7 @@ class DebugRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str
+    subject_id: int | None = None
 
 
 def build_assistant(
@@ -46,11 +49,17 @@ def build_assistant(
     """
     gateway = make_gateway("litellm", "analyst")
     guards = None
+    trail = None
     if profile:
-        guards = Guardrails.from_profile(load_profile(profile), layers=layers)
+        prof = load_profile(profile)
+        guards = Guardrails.from_profile(prof, layers=layers)
+        if layers is None or "audit" in layers:
+            trail = AuditTrail(
+                [REGISTRY.create("audit", s.adapter, **s.settings) for s in prof.audit]
+            )
     elif pii_adapter:
         guards = Guardrails(pii=PIIProtector(REGISTRY.create("pii", pii_adapter)))
-    return Assistant(gateway, model="gpt-oss-120b", guards=guards)
+    return Assistant(gateway, model="gpt-oss-120b", guards=guards, audit=trail)
 
 
 def create_app(profile_name: str | None = None) -> FastAPI:
@@ -97,7 +106,9 @@ def create_app(profile_name: str | None = None) -> FastAPI:
     @app.post("/api/chat")
     def chat(body: ChatRequest) -> ChatOutput:
         try:
-            return assistant().chat(body.message)
+            return assistant().chat(body.message, subject_id=body.subject_id)
+        except AuditError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
         except GatewayError as exc:
             raise HTTPException(
                 status_code=502, detail=f"{exc.code}: {exc.message}"
@@ -124,6 +135,55 @@ def create_app(profile_name: str | None = None) -> FastAPI:
         if res.verdict != Verdict.ALLOW:
             raise HTTPException(status_code=403, detail=", ".join(res.reasons))
         return {"sent": target_tools.approve(notification_id, f"{x_role}:{x_user}")}
+
+    @app.get("/api/runs/{run_id}/audit")
+    def run_audit(run_id: str) -> list[dict[str, Any]]:
+        trail = assistant().audit
+        if not trail:
+            raise HTTPException(
+                status_code=404, detail="this profile has no audit sink"
+            )
+        events = trail.query(run_id)
+        if not events:
+            raise HTTPException(status_code=404, detail="no such run")
+        return [e.model_dump(mode="json") for e in events]
+
+    @app.post("/api/subjects/{subject_id}/erase")
+    def erase_subject(
+        subject_id: int,
+        x_role: str = Header(default=""),
+        x_user: str = Header(default=""),
+    ) -> dict[str, Any]:
+        # Same stand in for sign in as the approve route. The policy decides.
+        if not x_user:
+            raise HTTPException(status_code=400, detail="X-User is required")
+        policy = REGISTRY.create("policy", os.environ.get("GUARDRAIL_POLICY", "casbin"))
+        res = policy.decide(
+            PolicyRequest(role=x_role, tool="erase_subject", purpose="compliance")
+        )
+        if res.verdict != Verdict.ALLOW:
+            raise HTTPException(status_code=403, detail=", ".join(res.reasons))
+        trail = assistant().audit
+        pg = (
+            next((s for s in trail.sinks if hasattr(s, "unlink_subject")), None)
+            if trail
+            else None
+        )
+        if pg is None:
+            raise HTTPException(
+                status_code=409, detail="erasure needs the postgres audit sink"
+            )
+        try:
+            report = erase(subject_id, pg, trail.salt)  # type: ignore[union-attr]
+        except NoSuchSubject as exc:
+            raise HTTPException(status_code=404, detail="no such subject") from exc
+        logger.info("erasure requested by %s:%s", x_role, x_user)
+        return {
+            "ok": report.ok,
+            "deleted": report.deleted,
+            "audit_unlinked": report.audit_unlinked,
+            "remaining": report.remaining,
+        }
 
     return app
 

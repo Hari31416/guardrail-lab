@@ -49,3 +49,9 @@ def load_builtin() -> None:
         "casbin": "casbin_adapter:CasbinPolicy",
     }.items():
         REGISTRY.register_lazy("policy", name, f"app.layers.policy.{cls}")
+
+    for name, cls in {
+        "postgres": "postgres:PostgresAudit",
+        "langfuse": "langfuse:LangfuseAudit",
+    }.items():
+        REGISTRY.register_lazy("audit", name, f"app.layers.audit.{cls}")

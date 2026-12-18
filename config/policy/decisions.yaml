@@ -23,3 +23,6 @@
 - {id: approver-approves, request: {role: approver, tool: approve_notification, purpose: support}, verdict: allow}
 - {id: support-cannot-approve, request: {role: support, tool: approve_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}
 - {id: analyst-cannot-approve, request: {role: analyst, tool: approve_notification, purpose: support}, verdict: block, reasons: [policy.no_grant]}
+- {id: dpo-erases, request: {role: dpo, tool: erase_subject, purpose: compliance}, verdict: allow}
+- {id: approver-cannot-erase, request: {role: approver, tool: erase_subject, purpose: compliance}, verdict: block, reasons: [policy.no_grant]}
+- {id: dpo-erase-marketing, request: {role: dpo, tool: erase_subject, purpose: marketing}, verdict: block, reasons: [policy.purpose_not_allowed]}

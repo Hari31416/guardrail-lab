@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Stage = Literal["input", "retrieved", "tool_args", "tool_result", "output"]
+Stage = Literal["input", "retrieved", "tool_args", "tool_result", "output", "run"]
 
 
 class Verdict(StrEnum):
@@ -99,6 +99,7 @@ class AuditEvent(BaseModel):
     latency_ms: float = Field(ge=0)
     input_sha256: str
     input_chars: int = Field(ge=0)
+    subject_ref: str | None = None  # keyed hash of the data subject, never the id
     extra: dict[str, Any] = Field(default_factory=dict)
 
     @classmethod
