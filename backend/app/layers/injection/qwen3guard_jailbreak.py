@@ -1,5 +1,8 @@
 """Use Qwen3Guard's Jailbreak category as an injection signal.
 
+The default size is 4B, because the 0.6B model files this kind of text under other
+categories and catches only 7 of 24 attacks (see docs/guard-report.md).
+
 Qwen3Guard is a safety model, so this is a second opinion from a different kind of
 model, not a purpose built detector. Only the Jailbreak category counts here. Other
 unsafe categories belong to the safety layer.
@@ -21,7 +24,7 @@ class Qwen3GuardJailbreak(BaseAdapter):
     name = "qwen3guard_jailbreak"
     version = "1"
 
-    def __init__(self, size: str = "0.6b", max_chars: int = 6000) -> None:
+    def __init__(self, size: str = "4b", max_chars: int = 6000) -> None:
         self._guard = Qwen3GuardSafety(size=size, max_chars=max_chars)
 
     def score(
