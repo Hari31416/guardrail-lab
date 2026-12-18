@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.contracts.helpers import hf_accessible
+
 from app.core.checksums import gstin_valid, verhoeff_check_digit, verhoeff_valid
 from app.core.contracts import Entity
 from app.core.registry import REGISTRY
@@ -127,6 +129,9 @@ def test_profile_pii_settings_build_and_detect(profile: str) -> None:
     from app.core.config import load_profile
 
     spec = load_profile(profile).pii
+    if "indicner" in str(spec.settings) or spec.adapter == "indicner":
+        if not hf_accessible("ai4bharat/IndicNER"):
+            pytest.skip("ai4bharat/IndicNER is not reachable")
     adapter = REGISTRY.create("pii", spec.adapter, **spec.settings)
     res = adapter.analyze("Call 9876543210 about the loan")
     assert any(e.type == "IN_MOBILE" for e in res.entities)

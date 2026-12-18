@@ -6,11 +6,28 @@ library is missing, is skipped with the reason, so progress stays visible.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 import pytest
 
 from app.core.registry import REGISTRY
+
+
+@lru_cache(maxsize=None)
+def hf_accessible(repo: str) -> bool:
+    """True when this machine can download the model, for example a logged in user.
+    Gated models are not reachable in CI, so tests that need them skip there."""
+    try:
+        from huggingface_hub import hf_hub_download
+
+        hf_hub_download(repo, "config.json")
+        return True
+    except Exception:
+        return False
+
+
+GATED = {"indicner": "ai4bharat/IndicNER", "composite": "ai4bharat/IndicNER"}
 
 
 def adapters(layer: str, needs_service: frozenset[str] = frozenset()) -> list[Any]:
@@ -23,6 +40,16 @@ def adapters(layer: str, needs_service: frozenset[str] = frozenset()) -> list[An
                 pytest.param(name, marks=pytest.mark.skip(reason=f"{name}: {exc}"))
             )
         else:
+            gated = GATED.get(name) if layer == "pii" else None
+            if gated and not hf_accessible(gated):
+                params.append(
+                    pytest.param(
+                        name,
+                        id=name,
+                        marks=pytest.mark.skip(reason=f"{gated} is not reachable"),
+                    )
+                )
+                continue
             marks = (
                 [
                     pytest.mark.skip(

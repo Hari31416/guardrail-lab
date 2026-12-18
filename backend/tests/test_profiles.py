@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.api.main import create_app
 from app.core.config import PROFILE_DIR, build_stack, load_profile, missing_adapters
 from app.core.contracts import PolicyRequest, Verdict
+from tests.contracts.helpers import hf_accessible
 from app.core.registry import REGISTRY, AdapterNotFound
 
 PROFILES = sorted(p.stem for p in Path(PROFILE_DIR).glob("*.yaml"))
@@ -35,7 +36,17 @@ def test_real_profiles_report_progress(name: str) -> None:
     missing = missing_adapters(load_profile(name))
     if missing:
         pytest.skip(f"not built yet: {', '.join(missing)}")
-    build_stack(load_profile(name))
+    profile = load_profile(name)
+    if "indicner" in str(profile.pii.settings) and not hf_accessible(
+        "ai4bharat/IndicNER"
+    ):
+        pytest.skip("ai4bharat/IndicNER is not reachable")
+    try:
+        build_stack(profile)
+    except KeyError as exc:
+        if str(exc).strip("'") == "POSTGRES_DB":
+            pytest.skip("the audit sinks need Postgres settings from .env")
+        raise
 
 
 def test_unknown_adapter_has_a_clear_error() -> None:
