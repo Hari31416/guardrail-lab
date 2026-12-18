@@ -134,6 +134,17 @@ export interface DebugLayerRequest {
   extra?: PolicyRequest | Record<string, unknown>
 }
 
+export interface IngestScanChunk {
+  index: number
+  text: string
+  result: GuardResult
+}
+
+export interface IngestScanResponse {
+  status: 'accepted' | 'partial' | 'rejected'
+  chunks: IngestScanChunk[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string
@@ -223,5 +234,13 @@ export function postDebugLayer(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  })
+}
+
+export function postIngestScan(text: string, adapter: string): Promise<IngestScanResponse> {
+  return requestJson<IngestScanResponse>('/api/debug/ingest-scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, adapter }),
   })
 }

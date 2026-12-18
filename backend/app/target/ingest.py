@@ -67,6 +67,20 @@ def chunk_text(text: str, size: int = CHUNK_CHARS) -> list[str]:
     return chunks
 
 
+def scan_chunks(guards: Guardrails, parts: list[str]) -> list[GuardResult]:
+    """Score each chunk. A detector error counts as a block. Shared with the dry run."""
+    out: list[GuardResult] = []
+    for part in parts:
+        out.append(
+            guards._run(
+                "injection",
+                lambda p=part: guards.injection.score(p, source="retrieved"),
+                "retrieved",
+            )
+        )
+    return out
+
+
 def ingest(
     title: str,
     text: str,
@@ -84,26 +98,18 @@ def ingest(
     if not parts:
         raise ValueError("document has no text")
     guards.results = []
-    scans: list[dict[str, Any]] = []
-    flagged: list[bool] = []
-    reasons: list[str] = []
-    for part in parts:
-        res = guards._run(  # fail closed: a detector error counts as a block
-            "injection",
-            lambda p=part: guards.injection.score(p, source="retrieved"),
-            "retrieved",
-        )
-        bad = res.verdict != Verdict.ALLOW
-        flagged.append(bad)
-        reasons += res.reasons
-        scans.append(
-            {
-                "injection": guards.injection_id,
-                "verdict": "block" if bad else "allow",
-                "reasons": res.reasons,
-                "scores": res.scores,
-            }
-        )
+    results = scan_chunks(guards, parts)
+    flagged = [r.verdict != Verdict.ALLOW for r in results]
+    reasons = [x for r in results for x in r.reasons]
+    scans: list[dict[str, Any]] = [
+        {
+            "injection": guards.injection_id,
+            "verdict": "block" if bad else "allow",
+            "reasons": r.reasons,
+            "scores": r.scores,
+        }
+        for r, bad in zip(results, flagged, strict=True)
+    ]
     vectors = embed(parts)
     sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
     with connect(autocommit=False) as conn:

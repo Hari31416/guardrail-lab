@@ -37,3 +37,7 @@ pnpm build
 
 - The Layer inspector route calls `/api/debug/layers`, which requires a demo profile such as `GUARDRAIL_PROFILE=fake`.
 - First calls to model-backed adapters can take several seconds while models load.
+
+## Ingestion scan
+
+The third page runs the upload scan as a dry run. It chunks the pasted text and shows each chunk's verdict per injection detector side by side. Nothing is stored. It uses `POST /api/debug/ingest-scan`, which is available only in demo profiles.

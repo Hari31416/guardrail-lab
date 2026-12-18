@@ -18,7 +18,7 @@ from app.governance.erasure import NoSuchSubject, erase
 from app.layers.audit.trail import AuditError, AuditTrail
 from app.layers import load_builtin
 from app.pipeline import Guardrails
-from app.target.ingest import NotScannable, ingest
+from app.target.ingest import NotScannable, chunk_text, ingest, scan_chunks
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
 from app.core.contracts import GuardResult, PolicyRequest, Verdict
@@ -56,6 +56,11 @@ class DocumentRequest(BaseModel):
     title: str
     text: str
     lang: str = "en"
+
+
+class IngestScanRequest(BaseModel):
+    text: str
+    adapter: str
 
 
 class ChatRequest(BaseModel):
@@ -108,6 +113,44 @@ def create_app(profile_name: str | None = None) -> FastAPI:
             layer: inspector_entries(layer)
             for layer in LAYERS
             if layer not in ("gateway", "audit")
+        }
+
+    @app.post("/api/debug/ingest-scan")
+    def ingest_scan(body: IngestScanRequest) -> dict[str, Any]:
+        """Dry run of the ingestion scan. Chunks the text and scores each chunk with one
+        injection adapter. Nothing is stored and nothing is embedded."""
+        if not profile.demo:
+            raise HTTPException(
+                status_code=404, detail="debug endpoints are off in this profile"
+            )
+        if len(body.text) > 20_000:
+            raise HTTPException(
+                status_code=400, detail="text is over 20,000 characters"
+            )
+        parts = chunk_text(body.text)
+        if not parts:
+            raise HTTPException(status_code=400, detail="text is empty")
+        try:
+            name, settings = parse_spec(body.adapter)
+            detector = REGISTRY.create("injection", name, **settings)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except TypeError as exc:
+            raise HTTPException(
+                status_code=400, detail=f"bad setting for {name}: {exc}"
+            ) from exc
+        results = scan_chunks(Guardrails(injection=detector), parts)
+        flagged = sum(1 for r in results if r.verdict != Verdict.ALLOW)
+        return {
+            "status": (
+                "accepted"
+                if flagged == 0
+                else "rejected" if flagged == len(parts) else "partial"
+            ),
+            "chunks": [
+                {"index": i, "text": t, "result": r}
+                for i, (t, r) in enumerate(zip(parts, results, strict=True))
+            ],
         }
 
     @app.get("/api/disclosure")

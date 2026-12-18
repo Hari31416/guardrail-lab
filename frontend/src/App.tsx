@@ -1,13 +1,20 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { getHealth, type HealthResponse } from '@/api'
 import { ChatPage } from '@/pages/ChatPage'
+import { IngestPage } from '@/pages/IngestPage'
 import { InspectorPage } from '@/pages/InspectorPage'
 import { cn } from '@/lib/utils'
 
-type Route = '/' | '/inspector'
+type Route = '/' | '/inspector' | '/ingestion'
+
+const NAV: { href: Route; label: string }[] = [
+  { href: '/', label: 'Chat' },
+  { href: '/inspector', label: 'Layer inspector' },
+  { href: '/ingestion', label: 'Ingestion scan' },
+]
 
 function parseRoute(pathname: string): Route {
-  return pathname === '/inspector' ? '/inspector' : '/'
+  return NAV.find((n) => n.href === pathname)?.href ?? '/'
 }
 
 export function App() {
@@ -62,32 +69,22 @@ export function App() {
           <div className="flex items-center gap-6">
             <span className="text-sm font-semibold tracking-tight">Guardrail lab</span>
             <nav aria-label="Primary" className="flex items-center gap-1">
-              <a
-                href="/"
-                onClick={navigate('/')}
-                aria-current={route === '/' ? 'page' : undefined}
-                className={cn(
-                  'rounded px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  route === '/'
-                    ? 'bg-secondary font-medium text-secondary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Chat
-              </a>
-              <a
-                href="/inspector"
-                onClick={navigate('/inspector')}
-                aria-current={route === '/inspector' ? 'page' : undefined}
-                className={cn(
-                  'rounded px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  route === '/inspector'
-                    ? 'bg-secondary font-medium text-secondary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Layer inspector
-              </a>
+              {NAV.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={navigate(item.href)}
+                  aria-current={route === item.href ? 'page' : undefined}
+                  className={cn(
+                    'rounded px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    route === item.href
+                      ? 'bg-secondary font-medium text-secondary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {item.label}
+                </a>
+              ))}
             </nav>
           </div>
           <div className="text-xs font-mono text-muted-foreground">
@@ -97,7 +94,7 @@ export function App() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">
-        {route === '/' ? <ChatPage /> : <InspectorPage />}
+        {route === '/' ? <ChatPage /> : route === '/inspector' ? <InspectorPage /> : <IngestPage />}
       </main>
     </div>
   )
