@@ -5,7 +5,7 @@ description: Guide for adding AI guardrails and governance (PII, injection and s
 
 # Adopt guardrails
 
-This skill is a guide for putting guard layers and governance around an LLM project. It does not prescribe tools. It lists the realistic options for each layer, helps the user choose, and uses a tested reference build, `https://github.com/Hari31416/guardrail-lab`, as a worked example and a source of ready adapters. The user can take a tool from that repo, a different open source tool, a tool they already run, or code they write themselves. The contract for each layer is what must stay stable, and the tool behind it is theirs to pick. It is not a framework and nothing here installs by itself.
+This skill is a guide for putting guard layers and governance around an LLM project. It does not prescribe tools. It lists the realistic options for each layer, helps the user choose, and uses a tested reference build, `https://github.com/Hari31416/guardrail-lab`, as a worked example and a source of ready adapters. The user can take a tool from that repo, a different open source tool, a tool they already run, or code they write themselves. The contract for each layer is what must stay stable, and the tool behind it is theirs to pick. It is not a framework.
 
 Reference build, pinned: commit `55db6bd` on `main`. Fetch with `git clone https://github.com/Hari31416/guardrail-lab /tmp/guardrail-lab` and `git checkout 55db6bd`, or read single files from `https://raw.githubusercontent.com/Hari31416/guardrail-lab/55db6bd/<path>`. Paths in the references are relative to that repo. If the pinned commit no longer matches what the user has, use `main` and say so.
 
