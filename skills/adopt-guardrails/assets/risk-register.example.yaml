@@ -1,0 +1,8 @@
+# status: covered | partial | accepted_gap. Anything not covered needs a written reason.
+# covered needs evidence paths that exist. Covered means a deterministic control with a test.
+- id: LLM01
+  topic: Prompt injection
+  status: partial
+  controls: [injection check at input and retrieval, policy layer as backstop]
+  evidence: [tests/guards/test_injection.py]
+  reason: Detectors are probabilistic and weaker on the languages this host serves.

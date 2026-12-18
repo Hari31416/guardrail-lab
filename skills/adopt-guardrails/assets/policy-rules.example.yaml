@@ -1,0 +1,9 @@
+# Who may use which tool, on which data, for which purpose. The model never supplies these.
+classes: [public, internal, personal, financial, identifier]   # ordered, least to most sensitive
+grants:
+  - {role: viewer,  tool: read_data,         max_class: public,   purposes: ["*"]}
+  - {role: support, tool: read_data,         max_class: personal, purposes: [support, grievance]}
+  - {role: support, tool: send_message,      purposes: [support], approval: true}
+  # Humans only. No model tool reaches these.
+  - {role: approver, tool: approve_message,  purposes: [support]}
+  - {role: dpo,      tool: erase_subject,    purposes: [compliance]}

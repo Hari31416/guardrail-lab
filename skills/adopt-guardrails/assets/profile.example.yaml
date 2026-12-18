@@ -1,0 +1,11 @@
+# One profile per cost and risk level. Adapter names are examples. Use the tools the host chose.
+name: balanced
+description: What this profile trades off, and the latency target once measured.
+gateway: {adapter: direct, base_url: "https://api.example.com/v1", model: your-model}
+pii: {adapter: presidio, names: true}
+safety: {adapter: fake}
+injection: {adapter: deberta_v2, threshold: 0.9}
+validation: {adapter: rules}
+policy: {adapter: casbin}
+audit:
+  - {adapter: postgres, retention_days: 180}

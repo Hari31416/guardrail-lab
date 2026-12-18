@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Open source AI guardrail tools compared</title>
+    <style>
+        :root {
+            --bg: #fbfaf7;
+            --fg: #1d1d1b;
+            --mut: #66645e;
+            --line: #e2dfd6;
+            --card: #fff;
+            --code: #f1eee6;
+            --ok: #1f7a45;
+            --okb: #e0f2e7;
+            --mid: #8a5a00;
+            --midb: #fbeccd;
+            --bad: #a1262b;
+            --badb: #fbe0e0;
+            --un: #55535c;
+            --unb: #ebeaee;
+            --pick: #e8f0fb;
+            --pickl: #2d5a9e
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg: #151513;
+                --fg: #ecebe6;
+                --mut: #a09d94;
+                --line: #34332e;
+                --card: #1c1c19;
+                --code: #262622;
+                --ok: #7bd49f;
+                --okb: #17301f;
+                --mid: #f0c46a;
+                --midb: #352a10;
+                --bad: #f19a9d;
+                --badb: #3a1a1b;
+                --un: #b4b2bd;
+                --unb: #2a2a30;
+                --pick: #18263a;
+                --pickl: #8fb4ee
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
+        }
+
+        main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 40px 16px 90px
+        }
+
+        h1 {
+            font-size: clamp(1.7rem, 4vw, 2.4rem);
+            line-height: 1.2;
+            margin: 0 0 .4em
+        }
+
+        h2 {
+            font-size: 1.35rem;
+            margin: 2.4em 0 .3em;
+            padding-top: .5em;
+            border-top: 1px solid var(--line)
+        }
+
+        h3 {
+            font-size: 1rem;
+            margin: 1.4em 0 .3em
+        }
+
+        p,
+        li {
+            max-width: 78ch
+        }
+
+        li {
+            margin: .3em 0
+        }
+
+        .lede {
+            color: var(--mut);
+            font-size: 1.05rem
+        }
+
+        code {
+            background: var(--code);
+            padding: .1em .35em;
+            border-radius: 4px;
+            font-size: .9em
+        }
+
+        .wrap {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            margin: .8em 0 1em
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 880px;
+            font-size: .87rem;
+            line-height: 1.45
+        }
+
+        th,
+        td {
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid var(--line)
+        }
+
+        th {
+            background: var(--card);
+            font-weight: 600;
+            color: var(--mut);
+            font-size: .76rem;
+            text-transform: uppercase;
+            letter-spacing: .03em
+        }
+
+        tr:last-child td {
+            border-bottom: 0
+        }
+
+        td:first-child {
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        tr.pick td {
+            background: var(--pick)
+        }
+
+        .t {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 99px;
+            font-weight: 600;
+            font-size: .76rem;
+            margin: 0 4px 2px 0;
+            white-space: nowrap
+        }
+
+        .t.ok {
+            color: var(--ok);
+            background: var(--okb)
+        }
+
+        .t.mid {
+            color: var(--mid);
+            background: var(--midb)
+        }
+
+        .t.bad {
+            color: var(--bad);
+            background: var(--badb)
+        }
+
+        .t.un {
+            color: var(--un);
+            background: var(--unb)
+        }
+
+        .box {
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--pickl);
+            background: var(--card);
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin: 1.2em 0
+        }
+
+        .box.warn {
+            border-left-color: var(--bad)
+        }
+
+        .box h3 {
+            margin-top: 0
+        }
+
+        .pickline {
+            background: var(--pick);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: .6em 0 1em;
+            max-width: none
+        }
+
+        .layers {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 1em 0
+        }
+
+        .layers div {
+            border: 1px solid var(--line);
+            background: var(--card);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: .9rem
+        }
+
+        .layers b {
+            display: block;
+            margin-bottom: 2px
+        }
+
+        .sum td:first-child {
+            white-space: normal
+        }
+
+        .links {
+            max-width: 210px;
+            font-weight: 400;
+            font-size: .76rem;
+            margin-top: 3px;
+            white-space: normal
+        }
+
+        .links a {
+            color: var(--pickl);
+            text-decoration: none;
+            margin-right: 10px;
+            white-space: nowrap
+        }
+
+        .links a:hover {
+            text-decoration: underline
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+
+        <h1>Open source AI guardrail tools compared</h1>
+        <p class="lede">A tool-by-tool comparison of the open source options for putting guardrails around LLM
+            applications, with attention to Indian data protection and security rules. Last researched 17 December 2026.
+        </p>
+
+        <h2>About this document</h2>
+        <h3>What it covers</h3>
+        <p>Teams building chatbots that retrieve from documents and call tools, such as running a SQL query, need
+            controls around the model. This page compares the open source tools that provide those controls, grouped
+            into seven layers. Each section has a table of the realistic options and ends with a suggested pick for a
+            first build.</p>
+        <h3>Two terms</h3>
+        <p><b>Guardrails</b> are runtime controls on one AI system. They check what goes into the model and what comes
+            out, and they limit what the model is allowed to do. <b>Governance</b> is the organisational side: policies,
+            owners, risk assessment, testing and the evidence that rules were followed. The tools below implement
+            guardrails and produce the logs and test results that governance depends on.</p>
+        <h3>Why the focus on India</h3>
+        <p>Indian rules change which tool is the better choice. The India DPDP Act 2023 and its 2025 Rules govern
+            personal data and so drive PII detection, erasure and data residency. CERT-In directions from 2022 set
+            incident reporting and in-country log retention. MeitY's AI governance guidelines of November 2025 and the
+            RBI FREE-AI report of August 2025 are voluntary or advisory, but they shape what auditors ask for. In
+            practice this means the tools must handle Aadhaar, PAN and UPI identifiers, work with Hindi and other Indic
+            text, and keep logs on infrastructure in India. Details of these rules were taken from secondary sources and
+            some dates conflict, so verify them against official texts. Nothing here is legal advice.</p>
+        <h3>Scope and ground rules</h3>
+        <ul>
+            <li>Open source only. Where a licence is custom, source available or restricted, such as the Llama, Gemma or
+                Elastic licences, the table says so, because those are not OSI approved open source.</li>
+            <li>The reference system is a retrieval chatbot with tool access. Risks are framed by the OWASP Top 10 for
+                LLM Applications.</li>
+            <li>Tools that are archived or no longer maintained are included and marked, so readers do not pick them by
+                habit.</li>
+        </ul>
+        <h3>How it was researched</h3>
+        <p>Six research agents gathered facts per layer from GitHub metadata, LICENSE files, model cards, official docs
+            and release pages. Two findings that changed the recommendations, the archived status of LLM Guard and the
+            paid status of Bifrost's audit logs, were checked a second time directly. Star counts and release dates are
+            a snapshot from 17 December 2026. Benchmarks quoted come from the tool's own authors unless stated. Anything
+            that could not be confirmed is marked <span class="t un">Unverified</span> and should be treated as unknown,
+            not as a negative.</p>
+        <h3>How to read the tables</h3>
+        <p><span class="t ok">Green</span> means an OSI approved licence or a confirmed strength. <span
+                class="t mid">Amber</span> means a caution such as slow maintenance or a claim without evidence. <span
+                class="t bad">Red</span> means not OSI open source, archived, or a language gap. <span
+                class="t un">Grey</span> means unverified. Shaded rows are the suggested picks.</p>
+        <h3>Three findings up front</h3>
+        <ul>
+            <li>No single tool covers the whole problem. A practical stack combines a gateway, a guardrail framework,
+                classifier models, PII detection, a policy engine, red team tooling and an audit trail.</li>
+            <li>None of the gateways includes audit logs in its free tier. Audit logging, retention and erasure evidence
+                have to be built into the application.</li>
+            <li>Hindi and Hinglish support is unverified for almost every guardrail and PII tool. Only Meta's models
+                publish Hindi evaluations, and they use the Llama licence. Teams need their own Indic test set.</li>
+        </ul>
+
+        <h2>Where each tool sits</h2>
+        <p>People say "guardrails" for things that run at different places. Comparing a gateway to a classifier model
+            makes no sense, so each table below covers one layer.</p>
+        <div class="layers">
+            <div><b>1. Gateway</b>Sits in front of every model call. Keys, budgets, routing, logs.</div>
+            <div><b>2. Guardrail framework</b>Code in your app that runs checks before and after the model.</div>
+            <div><b>3. Classifier model</b>A small model that scores text as safe, unsafe or injection.</div>
+            <div><b>4. PII detection</b>Finds and masks personal data on the way in, the way out and in retrieved
+                chunks.</div>
+            <div><b>5. Tool policy</b>Decides which role may call which tool on which data.</div>
+            <div><b>6. Red team and evals</b>Attacks the system and measures it, in CI.</div>
+            <div><b>7. Observability and audit</b>Records what happened, with redaction and retention.</div>
+        </div>
+
+        <h2>Suggested picks for a first build</h2>
+        <p>These favour tools that are actively maintained, openly licensed and good for learning how each layer works.
+            They are a starting point, not a verdict, and the last column lists what to avoid and why.</p>
+        <div class="wrap">
+            <table class="sum">
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>Pick</th>
+                        <th>Also learn</th>
+                        <th>Skip</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Gateway</td>
+                        <td>LiteLLM proxy</td>
+                        <td>Bifrost, as a swap test, since both take a base URL change</td>
+                        <td>Envoy AI Gateway and Kong need heavier infrastructure</td>
+                    </tr>
+                    <tr>
+                        <td>Framework</td>
+                        <td>Guardrails AI for output validation</td>
+                        <td>NeMo Guardrails for dialog and tool rails</td>
+                        <td>LLM Guard, archived. Invariant, stale</td>
+                    </tr>
+                    <tr>
+                        <td>Classifier</td>
+                        <td>Qwen3Guard-Gen for content safety</td>
+                        <td>Granite Guardian for groundedness and tool risk. Prompt Guard 2 as a labelled Hindi baseline
+                        </td>
+                        <td>ShieldGemma 2, image only</td>
+                    </tr>
+                    <tr>
+                        <td>PII</td>
+                        <td>Presidio with custom Indian recognizers</td>
+                        <td>GLiNER or IndicNER as a second pass for names in Indic scripts</td>
+                        <td>scrubadub, no India support</td>
+                    </tr>
+                    <tr>
+                        <td>Policy</td>
+                        <td>OPA</td>
+                        <td>Casbin, if a sidecar is too much friction</td>
+                        <td>Oso, archived</td>
+                    </tr>
+                    <tr>
+                        <td>Red team</td>
+                        <td>garak for the baseline, promptfoo for CI</td>
+                        <td>Ragas or DeepEval for RAG quality. PyRIT later</td>
+                        <td>DeepTeam, folded into DeepEval</td>
+                    </tr>
+                    <tr>
+                        <td>Observability</td>
+                        <td>OpenTelemetry GenAI names, a Postgres audit table, Langfuse for traces</td>
+                        <td>OpenLLMetry for instrumentation</td>
+                        <td>Helicone, maintenance mode. Phoenix is not OSI</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2>1. Gateways</h2>
+        <p>All five take an OpenAI-compatible call. The real difference is what the free tier includes. Benchmarks are
+            mostly vendor made or from competitors, and no neutral 2026 test exists, so run your own test with streaming
+            on. None of the five includes audit logs in its free tier.</p>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>Free tier has</th>
+                        <th>Paid or enterprise only</th>
+                        <th>Setup</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>LiteLLM proxy<div class="links"><a href="https://github.com/BerriAI/litellm" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.litellm.ai/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT core</span> Python. 65k stars, release 16 Dec 2026. The
+                            <code>enterprise/</code> folder has a separate commercial licence</td>
+                        <td>Virtual keys, budgets, spend tracking, routing, fallbacks. Exact free tier unverified</td>
+                        <td>Audit logs, delegated admin roles, SSO beyond 5 users</td>
+                        <td>Base URL change</td>
+                    </tr>
+                    <tr>
+                        <td>Bifrost<div class="links"><a href="https://github.com/maximhq/bifrost" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.getbifrost.ai/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> Go. 10.5k stars, active daily</td>
+                        <td>Virtual keys, budgets, failover, load balancing</td>
+                        <td>Audit logs, guardrails and PII redaction, custom roles, OIDC, adaptive routing</td>
+                        <td>Base URL change</td>
+                    </tr>
+                    <tr>
+                        <td>Portkey gateway<div class="links"><a href="https://github.com/Portkey-AI/gateway"
+                                    target="_blank" rel="noopener">GitHub</a><a href="https://portkey.ai/docs"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> TypeScript. 13.5k stars, last release January 2026 <span
+                                class="t mid">slower</span></td>
+                        <td>Virtual keys, fallbacks, 50 plus guardrails in the core README, simple caching</td>
+                        <td>Observability and semantic caching are hosted only. RBAC is enterprise</td>
+                        <td>npx or Docker</td>
+                    </tr>
+                    <tr>
+                        <td>Envoy AI Gateway<div class="links"><a href="https://github.com/envoyproxy/ai-gateway"
+                                    target="_blank" rel="noopener">GitHub</a><a
+                                    href="https://aigateway.envoyproxy.io/docs/" target="_blank" rel="noopener">Docs</a>
+                            </div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> Go. Repo has moved to theagentrouter</td>
+                        <td>Token based rate limits, model keyed rules</td>
+                        <td>Not clear. Dollar budgets not seen</td>
+                        <td><span class="t mid">Kubernetes</span> plus Envoy Gateway and Redis</td>
+                    </tr>
+                    <tr>
+                        <td>Kong AI Gateway<div class="links"><a href="https://github.com/Kong/kong" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://developer.konghq.com/ai-gateway/"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> Lua. 44k stars</td>
+                        <td>AI proxy and prompt guard plugins</td>
+                        <td>Advanced AI rate limiting is enterprise</td>
+                        <td>Needs a Kong deployment</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>Pick LiteLLM, test Bifrost.</b> LiteLLM has the widest provider list and the largest
+            community, and its free core covers keys and budgets. Run Bifrost against the same app afterwards, because
+            the swap costs one line and shows what a gateway really does. Audit logging has to live in the application
+            either way. Whether either gateway can route sensitive requests to a self-hosted model only was not
+            confirmed, so test that early. A newer Rust gateway, agentgateway, may be worth a look later, but its
+            governance features were not verified.</div>
+
+        <h2>2. Guardrail frameworks</h2>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>What it checks</th>
+                        <th>How rules are written</th>
+                        <th>Cost model</th>
+                        <th>Hindi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>NeMo Guardrails<div class="links"><a href="https://github.com/NVIDIA-NeMo/Guardrails"
+                                    target="_blank" rel="noopener">GitHub</a><a
+                                    href="https://docs.nvidia.com/nemo/guardrails/latest/index.html" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> NVIDIA. 7.7k stars, v0.25.0 on 19 Nov 2026</td>
+                        <td>Input, output, dialog and topic rails, jailbreak, PII, retrieval filtering, tool rails</td>
+                        <td>YAML plus Colang, a new language</td>
+                        <td>Mixed. Some rails call an LLM, pattern checks do not</td>
+                        <td><span class="t un">Unverified</span> Has a language detection check</td>
+                    </tr>
+                    <tr class="pick">
+                        <td>Guardrails AI<div class="links"><a href="https://github.com/guardrails-ai/guardrails"
+                                    target="_blank" rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 7.7k stars, v0.11.0 on 14 Aug 2026. Hosted inference
+                            was being discontinued</td>
+                        <td>Output validators with fail actions, Pydantic structured output</td>
+                        <td>Python guard plus Hub validators</td>
+                        <td>Depends on the validator</td>
+                        <td><span class="t un">Unverified</span></td>
+                    </tr>
+                    <tr>
+                        <td>LLM Guard<div class="links"><a href="https://github.com/protectai/llm-guard" target="_blank"
+                                    rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> <span class="t bad">Archived 9 Jul 2026</span></td>
+                        <td>15 input and 21 output scanners</td>
+                        <td>Python scanner objects</td>
+                        <td>Local models</td>
+                        <td><span class="t un">Unverified</span></td>
+                    </tr>
+                    <tr>
+                        <td>LlamaFirewall<div class="links"><a
+                                    href="https://github.com/meta-llama/PurpleLlama/tree/main/LlamaFirewall"
+                                    target="_blank" rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">MIT code</span> <span class="t bad">Llama licence weights</span> PyPI
+                            last uploaded May 2025</td>
+                        <td>Prompt injection classifier, agent alignment audit, code scanner</td>
+                        <td>Python config</td>
+                        <td>Alignment check calls an external LLM</td>
+                        <td><span class="t un">Unverified</span></td>
+                    </tr>
+                    <tr>
+                        <td>Invariant Guardrails<div class="links"><a
+                                    href="https://github.com/invariantlabs-ai/invariant" target="_blank"
+                                    rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> <span class="t mid">Stale</span> 481 stars, last push
+                            January 2026</td>
+                        <td>Rules over messages and tool calls, MCP</td>
+                        <td>Python-like rule language</td>
+                        <td>Local</td>
+                        <td><span class="t un">Unverified</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>Learn both active frameworks, for different jobs.</b> Guardrails AI is the easy start.
+            Its Pydantic style fits FastAPI and it validates what the model returns. NeMo Guardrails is the one for
+            controlling conversation topics and tool calls, at the price of learning Colang. Using each for what it does
+            best, and comparing them on the same attack set, is the useful exercise. Neither has verified Hindi support.
+        </div>
+
+        <h2>3. Safety and injection classifier models</h2>
+        <p>These are the models a framework or gateway calls to score text. Licence is the catch. Several popular ones
+            use custom licences that are not OSI open source.</p>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Licence</th>
+                        <th>Size and run</th>
+                        <th>Detects</th>
+                        <th>Hindi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>Qwen3Guard-Gen<div class="links"><a href="https://huggingface.co/Qwen/Qwen3Guard-Gen-0.6B"
+                                    target="_blank" rel="noopener">HF 0.6B</a><a
+                                    href="https://huggingface.co/Qwen/Qwen3Guard-Gen-4B" target="_blank"
+                                    rel="noopener">HF 4B</a><a href="https://huggingface.co/Qwen/Qwen3Guard-Gen-8B"
+                                    target="_blank" rel="noopener">HF 8B</a><a href="https://arxiv.org/abs/2510.14276"
+                                    target="_blank" rel="noopener">Paper</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span></td>
+                        <td>0.6B, 4B or 8B. Quantised builds exist</td>
+                        <td>Safe, controversial, unsafe across 9 categories. Prompt and response moderation</td>
+                        <td><span class="t mid">Claimed, not shown</span> Card says 119 languages with no list. Hindi
+                            absent from the paper's tables</td>
+                    </tr>
+                    <tr class="pick">
+                        <td>Granite Guardian 4.1<div class="links"><a
+                                    href="https://huggingface.co/ibm-granite/granite-guardian-4.1-8b" target="_blank"
+                                    rel="noopener">Hugging Face</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span></td>
+                        <td>8B. Quantised builds exist</td>
+                        <td>Harm, jailbreak, bias, RAG groundedness and relevance, function call hallucination</td>
+                        <td><span class="t bad">English only</span> by IBM's statement</td>
+                    </tr>
+                    <tr>
+                        <td>ProtectAI deberta v3 injection v2<div class="links"><a
+                                    href="https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2"
+                                    target="_blank" rel="noopener">Hugging Face</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span></td>
+                        <td>About 0.2B, runs on CPU</td>
+                        <td>Injection only, not jailbreaks. Authors warn of false positives on system prompts</td>
+                        <td><span class="t bad">English only</span> <span class="t mid">Archived upstream</span></td>
+                    </tr>
+                    <tr>
+                        <td>Prompt Guard 2, 86M and 22M<div class="links"><a
+                                    href="https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M" target="_blank"
+                                    rel="noopener">HF 86M</a><a
+                                    href="https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M" target="_blank"
+                                    rel="noopener">HF 22M</a></div>
+                        </td>
+                        <td><span class="t bad">Llama licence</span> not OSI</td>
+                        <td>Small encoders. 86M took 92 ms on an A100</td>
+                        <td>Benign or malicious, covering injection and jailbreak</td>
+                        <td><span class="t ok">Hindi evaluated</span> multilingual AUC 0.995 for 86M. Meta's private
+                            benchmark</td>
+                    </tr>
+                    <tr>
+                        <td>Llama Guard 4<div class="links"><a
+                                    href="https://huggingface.co/meta-llama/Llama-Guard-4-12B" target="_blank"
+                                    rel="noopener">Hugging Face</a></div>
+                        </td>
+                        <td><span class="t bad">Llama 4 licence</span> not OSI</td>
+                        <td>12B, needs a GPU</td>
+                        <td>14 hazard categories, text and image</td>
+                        <td><span class="t mid">Hindi evaluated</span> multilingual recall only 43 percent</td>
+                    </tr>
+                    <tr>
+                        <td>ShieldGemma 2<div class="links"><a href="https://gemma.ai/models/shieldgemma/model-card-v2/"
+                                    target="_blank" rel="noopener">Model card</a></div>
+                        </td>
+                        <td><span class="t bad">Gemma terms</span> not OSI</td>
+                        <td>4B</td>
+                        <td>Images only</td>
+                        <td><span class="t bad">English only</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>Qwen3Guard for content, Granite Guardian for RAG and tool checks, and a Hindi test set
+                to judge them.</b> Prompt Guard 2 is the only injection model with a stated Hindi evaluation. Teams that
+            can accept its licence for evaluation only can run it as a labelled baseline and measure the others against
+            it. Every benchmark above comes from the model's own authors. No independent Hindi benchmark for any of them
+            turned up.</div>
+
+        <h2>4. PII detection</h2>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>India entities, verified from the repo</th>
+                        <th>Indic scripts</th>
+                        <th>Anonymisation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>Presidio<div class="links"><a href="https://github.com/microsoft/presidio" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://presidio.dataprivacystack.org/"
+                                    target="_blank" rel="noopener">Docs</a><a
+                                    href="https://github.com/microsoft/presidio/tree/main/presidio-analyzer/presidio_analyzer/predefined_recognizers/country_specific/india"
+                                    target="_blank" rel="noopener">India recognizers</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> 12.4k stars, release 2.2.366</td>
+                        <td>Aadhaar with Verhoeff checksum. PAN, GSTIN, voter ID, passport and vehicle registration by
+                            regex, without checksums. <span class="t bad">No UPI, IFSC or mobile</span></td>
+                        <td><span class="t un">Unverified</span> India recognizers are registered for English only</td>
+                        <td>Replace, redact, hash, mask, reversible encrypt, custom</td>
+                    </tr>
+                    <tr>
+                        <td>GLiNER PII models<div class="links"><a
+                                    href="https://huggingface.co/knowledgator/gliner-pii-base-v1.0" target="_blank"
+                                    rel="noopener">HF knowledgator</a><a
+                                    href="https://huggingface.co/urchade/gliner_multi_pii-v1" target="_blank"
+                                    rel="noopener">HF urchade</a><a href="https://huggingface.co/nvidia/gliner-PII"
+                                    target="_blank" rel="noopener">HF NVIDIA</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> for knowledgator and urchade models. NVIDIA's variant
+                            uses its own open model licence</td>
+                        <td>None. Labels are generic, so Aadhaar or PAN would be custom labels</td>
+                        <td><span class="t un">Unverified</span> The NVIDIA model is English only</td>
+                        <td>Detection only</td>
+                    </tr>
+                    <tr>
+                        <td>AI4Bharat IndicNER<div class="links"><a href="https://huggingface.co/ai4bharat/IndicNER"
+                                    target="_blank" rel="noopener">Hugging Face</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> but gated on Hugging Face</td>
+                        <td>None. It finds names, places and organisations, not PII types</td>
+                        <td><span class="t ok">11 languages</span> including Hindi, Marathi, Tamil, Bengali</td>
+                        <td>Detection only</td>
+                    </tr>
+                    <tr>
+                        <td>spaCy plus regex<div class="links"><a href="https://github.com/explosion/spaCy"
+                                    target="_blank" rel="noopener">GitHub</a><a href="https://spacy.io/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> v3.8.21 on 9 Dec 2026</td>
+                        <td>None built in. You write every pattern and checksum</td>
+                        <td>Depends on the model you load</td>
+                        <td>You build it</td>
+                    </tr>
+                    <tr>
+                        <td>scrubadub<div class="links"><a href="https://github.com/LeapBeyond/scrubadub"
+                                    target="_blank" rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> <span class="t mid">Unclear maintenance</span></td>
+                        <td>None. UK and US detectors only</td>
+                        <td>No</td>
+                        <td>Replacement and masking</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>Presidio as the backbone, with custom recognizers.</b> That means writing UPI, IFSC and
+            Indian mobile recognizers, adding the GSTIN checksum, and requiring context words before accepting a bare
+            PAN or voter match, since a bare 10 character pattern throws false positives. Then test IndicNER or GLiNER
+            as a second pass for Hindi names. This layer is also the easiest place to practise measurement, because
+            precision and recall can be computed on a synthetic Indian dataset.</div>
+
+        <h2>5. Tool policy and authorisation</h2>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>Policy language</th>
+                        <th>Python and FastAPI</th>
+                        <th>Testing</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>OPA<div class="links"><a href="https://github.com/open-policy-agent/opa" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://www.openpolicyagent.org/docs"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> CNCF. 12.6k stars, v1.23.3</td>
+                        <td>Rego. Steep at first</td>
+                        <td>REST call to a sidecar</td>
+                        <td><span class="t ok">Strong</span> <code>opa test</code> with mocks and coverage</td>
+                    </tr>
+                    <tr>
+                        <td>Casbin<div class="links"><a href="https://github.com/casbin/casbin" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://github.com/casbin/pycasbin"
+                                    target="_blank" rel="noopener">pycasbin</a><a
+                                    href="https://casbin.org/docs/overview" target="_blank" rel="noopener">Docs</a>
+                            </div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 20.5k stars</td>
+                        <td>Model file plus policy CSV. Low curve</td>
+                        <td>In-process library with async support</td>
+                        <td>Ordinary unit tests</td>
+                    </tr>
+                    <tr>
+                        <td>Cerbos<div class="links"><a href="https://github.com/cerbos/cerbos" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.cerbos.dev/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 4.7k stars</td>
+                        <td>YAML resource policies</td>
+                        <td>Sidecar with a Python client</td>
+                        <td><span class="t mid">Part paid</span> Fuller testing sits in the paid Hub, unverified</td>
+                    </tr>
+                    <tr>
+                        <td>Cedar<div class="links"><a href="https://github.com/cedar-policy/cedar" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.cedarpolicy.com/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> Rust core, v4.16.0</td>
+                        <td>Readable permit and forbid rules</td>
+                        <td><span class="t un">Unverified</span> Python binding not confirmed</td>
+                        <td>Schema validation built in</td>
+                    </tr>
+                    <tr>
+                        <td>OpenFGA<div class="links"><a href="https://github.com/openfga/openfga" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://openfga.dev/docs" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 6.3k stars</td>
+                        <td>Relationship tuples</td>
+                        <td>Separate service with a Python SDK</td>
+                        <td>Unverified</td>
+                    </tr>
+                    <tr>
+                        <td>Oso library<div class="links"><a href="https://github.com/osohq/oso" target="_blank"
+                                    rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> <span class="t bad">Archived</span></td>
+                        <td>Polar</td>
+                        <td>None worth using</td>
+                        <td>None</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>OPA, because its testing is the lesson.</b> Policy as code only pays off when you can
+            unit test the policy, and <code>opa test</code> is the best of this group. If a second process is too much
+            friction, Casbin gets you role checks in a few lines and teaches the same idea. No verified performance
+            benchmark exists for any of them.</div>
+
+        <h2>6. Red teaming and evaluation</h2>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>Best job</th>
+                        <th>Attack coverage</th>
+                        <th>Hindi</th>
+                        <th>CI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>garak<div class="links"><a href="https://github.com/NVIDIA/garak" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.garak.ai/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> NVIDIA. 10.5k stars, v0.18.0</td>
+                        <td>Baseline scan of a model or endpoint</td>
+                        <td>190 plus probes, encoding attacks, leakage, toxicity. Hits HTTP endpoints through a REST
+                            generator</td>
+                        <td><span class="t bad">No</span> Translation buff covers other languages and needs a DeepL key
+                        </td>
+                        <td>Unverified</td>
+                    </tr>
+                    <tr class="pick">
+                        <td>promptfoo<div class="links"><a href="https://github.com/promptfoo/promptfoo" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://www.promptfoo.dev/docs/intro/"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> 28.5k stars. OpenAI announced an acquisition in March 2026,
+                            closing unverified</td>
+                        <td>Regression and red team suites in CI</td>
+                        <td>Encoding tricks, multi-turn Crescendo and GOAT, jailbreaks. HTTP provider for any endpoint
+                        </td>
+                        <td><span class="t bad">No</span></td>
+                        <td><span class="t ok">GitHub Action</span> with JUnit and JSON output</td>
+                    </tr>
+                    <tr>
+                        <td>DeepEval<div class="links"><a href="https://github.com/confident-ai/deepeval"
+                                    target="_blank" rel="noopener">GitHub</a><a
+                                    href="https://deepeval.com/docs/getting-started" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 20k stars</td>
+                        <td>RAG metrics in pytest, plus red team</td>
+                        <td>Single and multi-turn, a language parameter without a published list</td>
+                        <td><span class="t un">Unverified</span></td>
+                        <td>pytest runner</td>
+                    </tr>
+                    <tr>
+                        <td>Ragas<div class="links"><a href="https://github.com/vibrantlabsai/ragas" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.ragas.io/en/stable/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> Repo moved to vibrantlabsai</td>
+                        <td>RAG quality metrics</td>
+                        <td>None, not a red team tool</td>
+                        <td>n/a</td>
+                        <td>Unverified</td>
+                    </tr>
+                    <tr>
+                        <td>PyRIT<div class="links"><a href="https://github.com/microsoft/PyRIT" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://microsoft.github.io/PyRIT/"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> Microsoft. 5.4k stars</td>
+                        <td>Custom multi-turn attack research</td>
+                        <td>Orchestration framework that needs code</td>
+                        <td><span class="t bad">No</span></td>
+                        <td>No built-in gate</td>
+                    </tr>
+                    <tr>
+                        <td>Inspect AI<div class="links"><a href="https://github.com/UKGovernmentBEIS/inspect_ai"
+                                    target="_blank" rel="noopener">GitHub</a><a href="https://inspect.aisi.org.uk/"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT</span> UK AISI</td>
+                        <td>Rigorous custom and agent evals</td>
+                        <td>No attack generation</td>
+                        <td>No</td>
+                        <td>Unverified</td>
+                    </tr>
+                    <tr>
+                        <td>Giskard OSS<div class="links"><a href="https://github.com/Giskard-AI/giskard-oss"
+                                    target="_blank" rel="noopener">GitHub</a><a href="https://docs.giskard.ai/oss/"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span></td>
+                        <td>Scan plus RAG quality in Python</td>
+                        <td>Injection, jailbreak, harmful content</td>
+                        <td>No</td>
+                        <td>pytest style</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>garak for the first attack run, promptfoo to keep it from regressing.</b> The honest
+            finding is that none of these tools attacks in Hindi. Teams need to write their own Hindi, Hinglish and
+            transliterated attack cases, for example as promptfoo test files, which is more useful than any built-in
+            probe. The judge model matters too. Defaults call OpenAI in several tools, so pin a local judge, for example
+            through Ollama, and check it works end to end. The research could not confirm that for any of these tools.
+        </div>
+
+        <h2>7. Observability and audit logging</h2>
+        <div class="wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Licence and health</th>
+                        <th>Self-host cost</th>
+                        <th>PII redaction before storage</th>
+                        <th>Paid or gated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="pick">
+                        <td>OpenTelemetry GenAI<div class="links"><a
+                                    href="https://opentelemetry.io/docs/specs/semconv/gen-ai/" target="_blank"
+                                    rel="noopener">Spec</a><a
+                                    href="https://github.com/open-telemetry/semantic-conventions-genai" target="_blank"
+                                    rel="noopener">GitHub</a></div>
+                        </td>
+                        <td><span class="t ok">Open spec</span> <span class="t mid">Still in development</span> so
+                            attribute names may change</td>
+                        <td>None, it is a naming standard</td>
+                        <td>n/a</td>
+                        <td>n/a</td>
+                    </tr>
+                    <tr class="pick">
+                        <td>Langfuse<div class="links"><a href="https://github.com/langfuse/langfuse" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://langfuse.com/docs" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">MIT core</span> except <code>ee/</code> folders. 38.7k stars, v4.99.0
+                        </td>
+                        <td><span class="t mid">Heavy</span> Postgres, ClickHouse, Redis, S3 and two app containers</td>
+                        <td>Client-side masking in the SDK is free. Server-side masking is enterprise</td>
+                        <td>Project RBAC, retention policies, server masking, audit logs, SCIM</td>
+                    </tr>
+                    <tr>
+                        <td>OpenLLMetry<div class="links"><a href="https://github.com/traceloop/openllmetry"
+                                    target="_blank" rel="noopener">GitHub</a><a
+                                    href="https://www.traceloop.com/docs/openllmetry/introduction" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 7.6k stars</td>
+                        <td>SDK only, sends OTel to any backend</td>
+                        <td>Unverified</td>
+                        <td>None for the SDK</td>
+                    </tr>
+                    <tr>
+                        <td>OpenLIT<div class="links"><a href="https://github.com/openlit/openlit" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.openlit.io/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 3.2k stars</td>
+                        <td>Docker with ClickHouse</td>
+                        <td>Not documented</td>
+                        <td>Custom roles, audit logs, alerts</td>
+                    </tr>
+                    <tr>
+                        <td>Arize Phoenix<div class="links"><a href="https://github.com/Arize-ai/phoenix"
+                                    target="_blank" rel="noopener">GitHub</a><a href="https://arize.com/docs/phoenix"
+                                    target="_blank" rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t bad">Elastic Licence 2.0</span> source available, not OSI</td>
+                        <td>Single container is the simple path</td>
+                        <td>Not built in for self-host</td>
+                        <td>Self-host described as free</td>
+                    </tr>
+                    <tr>
+                        <td>Opik<div class="links"><a href="https://github.com/comet-ml/opik" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://www.comet.com/docs/opik/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> 23.6k stars</td>
+                        <td>Docker Compose or Helm</td>
+                        <td>Unverified</td>
+                        <td>Some enterprise features</td>
+                    </tr>
+                    <tr>
+                        <td>Helicone<div class="links"><a href="https://github.com/Helicone/helicone" target="_blank"
+                                    rel="noopener">GitHub</a><a href="https://docs.helicone.ai/" target="_blank"
+                                    rel="noopener">Docs</a></div>
+                        </td>
+                        <td><span class="t ok">Apache-2.0</span> <span class="t mid">Maintenance mode</span> since the
+                            Mintlify acquisition in March 2026</td>
+                        <td>ClickHouse, Supabase, Minio</td>
+                        <td>Unverified</td>
+                        <td>Enterprise Helm on request</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pickline"><b>Instrument with OpenTelemetry names, trace into Langfuse, and keep the audit trail in a
+                table you control.</b> Server-side masking, retention and audit logs sit behind Langfuse's enterprise
+            key, so the compliance evidence, meaning who asked what, which policy decided, and which data was redacted,
+            belongs in a database table on infrastructure in India. That is also the table that supports an erasure
+            request. Never use hosted cloud tiers for logs that must stay in India, since their regions were not
+            verified.</div>
+
+        <h2>What remains unknown</h2>
+        <ul>
+            <li>Hindi and Hinglish quality of every guardrail model and PII tool.</li>
+            <li>Latency numbers for the frameworks and classifiers. Nobody published comparable ones.</li>
+            <li>Whether LiteLLM's free tier includes every budget and rate limit feature a project needs. Confirm it
+                during setup.</li>
+            <li>Whether either gateway can pin sensitive requests to a self-hosted model.</li>
+            <li>The close status of OpenAI's promptfoo acquisition and any licence change that follows.</li>
+        </ul>
+    </main>
+</body>
+
+</html>

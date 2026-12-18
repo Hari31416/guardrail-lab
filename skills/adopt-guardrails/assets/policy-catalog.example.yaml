@@ -1,0 +1,6 @@
+# Label every table and column. Anything not listed counts as the most sensitive class.
+orders:
+  "*": internal
+  customer_name: personal
+  card_last4: financial
+  pan: identifier
