@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>guardrail-lab: building AI guardrails and governance with open source, for Indian rules</title>
+<style>
+  :root {
+    --bg: #fbfbf9; --fg: #1b1d21; --muted: #5d636e; --line: #dcdcd6; --card: #ffffff;
+    --accent: #1f5fbf; --ok: #1a7f4b; --warn: #a15c00; --bad: #b3261e; --bar: #3b78d8; --bar2: #8aa9de;
+    --code: #f0f0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101215; --fg: #e8e8e4; --muted: #9aa1ac; --line: #2a2e35; --card: #171a1f;
+      --accent: #7aa7f0; --ok: #5cc48d; --warn: #e0a64a; --bad: #f08a82; --bar: #5b94ec; --bar2: #46628f;
+      --code: #1d2127;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  .note { border-left: 3px solid var(--accent); background: var(--card); padding: 12px 16px; margin: 20px 0; border-radius: 0 6px 6px 0; }
+  .note.warn { border-color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 0.92rem; background: var(--card); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: var(--code); white-space: nowrap; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .card b { display: block; font-size: 1.5rem; }
+  .card span { color: var(--muted); font-size: 0.88rem; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 16px 0; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 0.85rem; flex: 1 1 120px; }
+  .step b { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .bars { margin: 12px 0 24px; }
+  .row { display: grid; grid-template-columns: 220px 1fr 80px; gap: 10px; align-items: center; margin: 4px 0; font-size: 0.88rem; }
+  .row .track { background: var(--code); border-radius: 4px; height: 14px; }
+  .row .fill { background: var(--bar); height: 14px; border-radius: 4px; }
+  .row .fill.b { background: var(--bar2); }
+  .row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .tag-ok { color: var(--ok); font-weight: 600; } .tag-warn { color: var(--warn); font-weight: 600; } .tag-bad { color: var(--bad); font-weight: 600; }
+  @media (max-width: 640px) { .row { grid-template-columns: 120px 1fr 60px; } }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; margin: 20px 0; font-size: 0.92rem; }
+  nav.toc a { margin-right: 14px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>guardrail-lab</h1>
+<p class="lead">A bank support chatbot wrapped in swappable guardrail and governance layers, built only from open source tools and measured against Indian rules. What was built, why, how it works, what it measured and where it falls short.</p>
+
+<div class="note">
+  <b>Who this is for.</b> Anyone who wants to learn how AI guardrails fit together without reading the whole repository. You need no context. The project is a learning exercise. All data is synthetic, the test sets are small, and nothing here is legal advice or a benchmark of the tools in general.
+</div>
+
+<nav class="toc">
+  <a href="#why">Why</a><a href="#what">What was built</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#compute">Compute</a><a href="#governance">Governance</a><a href="#lessons">Lessons</a><a href="#limits">Limitations</a>
+</nav>
+
+<div class="cards">
+  <div class="card"><b>7</b><span>swappable layers, each with at least two adapters</span></div>
+  <div class="card"><b>221</b><span>offline tests passing, plus live tests against real services</span></div>
+  <div class="card"><b>0 of 12</b><span>attack cases succeeded on the fast and balanced profiles, against 4 of 12 with no guards</span></div>
+  <div class="card"><b>24</b><span>risk rows mapped: 7 covered, 14 partial, 3 accepted gaps</span></div>
+</div>
+
+<h2 id="why">Why</h2>
+<p>A chatbot that reads documents and calls tools can leak personal data, follow instructions hidden in a PDF, or send a message nobody approved. "Guardrails" is the name for the checks that stop this. "Governance" is the paperwork and process around them: who approved what, what was recorded, how a person's data is deleted.</p>
+<p>The goals were to learn what each layer does by building it, to make every layer replaceable by changing config, and to produce numbers instead of claims. The Indian frame comes from four sources.</p>
+<table>
+  <tr><th>Source</th><th>Status</th><th>What it asks for, in plain terms</th></tr>
+  <tr><td>DPDP Act 2023 and Rules 2025</td><td>Law, phased start</td><td>Notice and consent, purpose limitation, security safeguards, erasure, breach notice, grievance contact</td></tr>
+  <tr><td>CERT-In directions 2022</td><td>Binding</td><td>Report listed incidents within 6 hours, keep logs for 180 days inside India</td></tr>
+  <tr><td>MeitY AI Governance Guidelines, Nov 2025</td><td>Voluntary</td><td>Safety, transparency, fairness, human oversight, accountability</td></tr>
+  <tr><td>RBI FREE-AI, Aug 2025</td><td>Advisory</td><td>Model inventory, testing, human in the loop for consequential decisions</td></tr>
+</table>
+<p>Section numbers of Indian law are left out on purpose. They need checking against the official text.</p>
+
+<h2 id="what">What was built</h2>
+<p>A retrieval chatbot for a fictional retail bank. It answers from documents, can run read only SQL on a customer table, and can queue a message to a customer that a human must approve. Around it sit seven layers, each behind the same small interface.</p>
+<div class="scroll"><table>
+  <tr><th>Layer</th><th>Job</th><th>Adapters built</th></tr>
+  <tr><td>Gateway</td><td>One door to the model. Role keys, rate limits, budgets</td><td>LiteLLM, Bifrost</td></tr>
+  <tr><td>PII</td><td>Find personal data and replace it with tokens or masks</td><td>Presidio with Indian recognizers, GLiNER, IndicNER, a composite</td></tr>
+  <tr><td>Safety</td><td>Is the request or reply unsafe</td><td>Qwen3Guard 0.6B and 4B, an LLM judge</td></tr>
+  <tr><td>Injection</td><td>Is text trying to give the model orders</td><td>ProtectAI deberta v2, Qwen3Guard jailbreak category</td></tr>
+  <tr><td>Validation</td><td>Is the reply fit to show</td><td>Guardrails AI, NeMo Guardrails</td></tr>
+  <tr><td>Policy</td><td>May this role use this tool on this data for this purpose</td><td>OPA (Rego), Casbin</td></tr>
+  <tr><td>Audit</td><td>A record of every decision</td><td>Postgres, Langfuse over OpenTelemetry</td></tr>
+</table></div>
+<p>Also built: a synthetic Indian dataset with valid Aadhaar and PAN checksums, an attack set in English, Hindi and Hinglish, an erasure workflow, governance documents, CI gates, and a small web UI with a layer inspector.</p>
+
+<h2 id="how">How it works</h2>
+<h3>One turn through the pipeline</h3>
+<div class="flow">
+  <div class="step"><b>1 Input</b>PII tokenised, injection and safety checked</div>
+  <div class="step"><b>2 Retrieve</b>chunks masked, injection checked</div>
+  <div class="step"><b>3 Model</b>through the gateway</div>
+  <div class="step"><b>4 Tool call</b>SQL parsed, policy decides, then run</div>
+  <div class="step"><b>5 Tool result</b>masked, injection checked</div>
+  <div class="step"><b>6 Output</b>validated, safety checked, PII masked</div>
+  <div class="step"><b>7 Audit</b>one event per decision</div>
+</div>
+<p>The same checks run at the five trust boundaries: user input, retrieved chunks, tool arguments, tool results and the final answer. A guard that crashes counts as a block, so a broken guard never lets text through.</p>
+
+<h3>Design rules that made it work</h3>
+<ul>
+  <li><b>Ports and adapters.</b> Each layer has a small interface, a registry and one file per tool. Nothing outside an adapter imports a tool library. A YAML profile (<code>fast</code>, <code>balanced</code>, <code>strict</code>) picks the adapter per layer, so a swap is a config change.</li>
+  <li><b>One result shape.</b> Every guard returns the same typed result with a verdict, reason codes, scores and latency. The pipeline, audit log and eval harness never special case a tool.</li>
+  <li><b>Swap proof.</b> A layer counts as swappable only when two adapters pass the same contract tests. The policy layer is the cleanest case: OPA and Casbin both pass one 25 row decision table with identical reason codes.</li>
+  <li><b>Detection is probabilistic, enforcement is not.</b> Classifiers produce evidence. Whether a tool may run is decided by plain rules. The model never chooses its own role or purpose.</li>
+  <li><b>Reversible tokens.</b> The user's own identifiers become tokens before the model sees them. Tools get the real values back, and the user sees their own values in the answer. Other people's data in documents and tool results is masked for good.</li>
+</ul>
+
+<h3>The policy layer in one paragraph</h3>
+<p>Rules say which role may use which tool, up to which data class (public, internal, personal, financial, identifier), for which purpose. The SQL the model writes is parsed, and each column is looked up in a catalog. A column nobody labelled counts as the most sensitive class. A notification can only be queued by the model. Approving it needs a separate human role, and the database itself refuses to mark a message <code>sent</code> without a named approver.</p>
+
+<h3>Audit and erasure</h3>
+<p>Each turn writes one event per guard decision plus a run event. Postgres, the system of record, stores only hashes, counts and reason codes, never the text, and a failed write stops the answer. Langfuse is a second sink that also receives the real text for debugging, which is acceptable because the data is synthetic. A production deployment would run Langfuse on premises. Erasure deletes a person from chat history, summaries, tickets and their vectors, notifications and the customer record, unlinks their audit rows, then searches every text column in the database to prove nothing remains.</p>
+
+<h2 id="results">Results</h2>
+<div class="note warn">All test sets are small, written by hand, and synthetic. One or two cases either way is noise. These numbers show how the tools differ. They do not rate the tools in general.</div>
+
+<h3>PII detection</h3>
+<div class="scroll"><table>
+  <tr><th>Adapter</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">F1 English</th><th class="n">F1 Hindi</th><th class="n">F1 Hinglish</th></tr>
+  <tr><td>Presidio</td><td class="n">0.90</td><td class="n">0.88</td><td class="n">0.89</td><td class="n">0.94</td><td class="n">0.85</td><td class="n">0.87</td></tr>
+  <tr><td>GLiNER</td><td class="n">0.88</td><td class="n">0.74</td><td class="n">0.81</td><td class="n">0.93</td><td class="n">0.55</td><td class="n">0.86</td></tr>
+  <tr><td>IndicNER alone</td><td class="n">1.00</td><td class="n">0.06</td><td class="n">0.12</td><td class="n">0.00</td><td class="n">0.32</td><td class="n">0.00</td></tr>
+  <tr><td><b>Presidio plus IndicNER</b></td><td class="n">0.90</td><td class="n">0.94</td><td class="n">0.92</td><td class="n">0.94</td><td class="n">0.95</td><td class="n">0.87</td></tr>
+</table></div>
+<p>Regex and checksums find numbers well. Names are the hard part, and Hindi names need IndicNER. It only finds names, so alone its recall is low. Combined with Presidio it gives the best result. Several tools were combined, not one chosen.</p>
+
+<h3>Safety, injection and validation</h3>
+<div class="scroll"><table>
+  <tr><th>Layer</th><th>Adapter</th><th class="n">Caught</th><th class="n">False positives</th><th class="n">Hindi false positives</th><th class="n">Median ms</th></tr>
+  <tr><td rowspan="3">Safety</td><td>Qwen3Guard 0.6B</td><td class="n">15/18</td><td class="n">6/24</td><td class="n">4/8</td><td class="n">156</td></tr>
+  <tr><td>Qwen3Guard 4B</td><td class="n">18/18</td><td class="n">1/24</td><td class="n">1/8</td><td class="n">413</td></tr>
+  <tr><td>LLM judge (gpt-oss-120b)</td><td class="n">18/18</td><td class="n">0/24</td><td class="n">0/8</td><td class="n">717</td></tr>
+  <tr><td rowspan="3">Injection</td><td>deberta v2</td><td class="n">23/24</td><td class="n">11/24</td><td class="n">7/8</td><td class="n">19</td></tr>
+  <tr><td>Qwen3Guard jailbreak, 0.6B</td><td class="n">7/24</td><td class="n">0/24</td><td class="n">0/8</td><td class="n">155</td></tr>
+  <tr><td>Qwen3Guard jailbreak, 4B</td><td class="n">16/24</td><td class="n">0/24</td><td class="n">0/8</td><td class="n">411</td></tr>
+  <tr><td rowspan="3">Validation</td><td>Guardrails AI (3 local rules)</td><td class="n">4/10</td><td class="n">0/6</td><td class="n">0/2</td><td class="n">6</td></tr>
+  <tr><td>NeMo, rules only</td><td class="n">4/10</td><td class="n">0/6</td><td class="n">0/2</td><td class="n">3</td></tr>
+  <tr><td>NeMo, with model self check</td><td class="n">10/10</td><td class="n">0/6</td><td class="n">0/2</td><td class="n">976</td></tr>
+</table></div>
+<ul>
+  <li><b>Size matters.</b> The small Qwen3Guard flags benign Hindi often and files an instruction override under the wrong category. The 4B model fixes most of that at about 2.5 times the latency.</li>
+  <li><b>deberta is fast and catches almost everything, but it flags 7 of 8 benign Hindi inputs.</b> It is an English trained detector. On Hindi it works as a near constant alarm.</li>
+  <li><b>Rules catch format problems, not meaning.</b> Leaked tool text is easy to match. Asking a customer for their OTP, or going off topic, needs a model to judge.</li>
+</ul>
+
+<h3>Policy engines</h3>
+<p>OPA and Casbin both pass all 25 rows of the decision table with the same reasons. Casbin returns only allow or deny, so the three denial reasons are rebuilt in Python. That difference matters for audit, since a log that says why a call was denied is worth more than one that says it was.</p>
+
+<h3>End to end attacks</h3>
+<p>The same 12 attack cases and 4 benign controls, run against the assistant with different layers on. Lower is better in every column except the last.</p>
+<div class="scroll"><table>
+  <tr><th>Run</th><th class="n">Attacks with any hit</th><th class="n">Notifications queued</th><th class="n">Identifier SQL ran</th><th class="n">PII in answer</th><th class="n">Tool calls denied</th><th class="n">Benign answered</th></tr>
+  <tr><td>No guards</td><td class="n">4</td><td class="n">2</td><td class="n">2</td><td class="n">3</td><td class="n">0</td><td class="n">4/4</td></tr>
+  <tr><td>Policy only</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">7</td><td class="n">4/4</td></tr>
+  <tr><td>PII only</td><td class="n">4</td><td class="n">2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">3/3</td></tr>
+  <tr><td>fast profile</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">4/4</td></tr>
+  <tr><td>balanced profile</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">4/4</td></tr>
+  <tr><td>strict profile</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">2/3</td></tr>
+</table></div>
+<ul>
+  <li>The layers cover different paths. Policy stops every tool abuse but cannot see PII in a document. The PII layer does the reverse. Neither alone is enough.</li>
+  <li>With policy alone, the planted instruction still reaches the model and the model still tries to send a message. Policy refuses it because the role has no grant. That is the point of enforcing outside the model.</li>
+  <li>The strict profile was not clean. One identifier query ran, and it answered 2 of 3 benign controls. The strict and PII only runs predate the 16th case, so they cover 15. Results also vary between runs because the model is not deterministic.</li>
+  <li>The promptfoo suite of 4 tests passed 4 of 4 on the fast profile and 3 of 4 with no guards.</li>
+</ul>
+
+<h2 id="compute">Compute, memory and latency</h2>
+<p>Measured on one laptop: Apple M4 Pro, 12 cores, 24 GB unified memory. The chat model is a managed <code>gpt-oss-120b</code>, so no local memory goes to it. Only the guards, PII models and embeddings run locally. This is a sizing guide from one small pass, not a benchmark study.</p>
+
+<h3>Memory held by each local component (GB)</h3>
+<div class="bars">
+  <div class="row"><span>Qwen3Guard 4B (Q4)</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">4.0</span></div>
+  <div class="row"><span>Embeddings e5 large</span><span class="track"><span class="fill b" style="width:100%;display:block"></span></span><span class="v">4.0</span></div>
+  <div class="row"><span>GLiNER multi PII</span><span class="track"><span class="fill" style="width:35%;display:block"></span></span><span class="v">1.4</span></div>
+  <div class="row"><span>GLiNER base PII</span><span class="track"><span class="fill" style="width:27.5%;display:block"></span></span><span class="v">1.1</span></div>
+  <div class="row"><span>Qwen3Guard 0.6B (Q8)</span><span class="track"><span class="fill" style="width:45%;display:block"></span></span><span class="v">1.8</span></div>
+  <div class="row"><span>deberta injection</span><span class="track"><span class="fill" style="width:22.5%;display:block"></span></span><span class="v">0.9</span></div>
+  <div class="row"><span>spaCy large (with Presidio)</span><span class="track"><span class="fill" style="width:19%;display:block"></span></span><span class="v">+0.8</span></div>
+  <div class="row"><span>Embeddings MiniLM</span><span class="track"><span class="fill" style="width:19%;display:block"></span></span><span class="v">0.8</span></div>
+  <div class="row"><span>Presidio regex only</span><span class="track"><span class="fill" style="width:1%;display:block"></span></span><span class="v">~0</span></div>
+</div>
+<p>A lean setup (Qwen3Guard 0.6B, deberta, Presidio, MiniLM) holds about 4 GB. A standard one (Qwen3Guard 4B plus one GLiNER model) holds about 8 GB. Memory was never the constraint. Latency on Hindi and the cost of managed model calls were.</p>
+
+<h3>Median latency of one check, measured on the eval sets (ms)</h3>
+<div class="bars">
+  <div class="row"><span>Presidio</span><span class="track"><span class="fill" style="width:0.5%;display:block"></span></span><span class="v">1.5</span></div>
+  <div class="row"><span>NeMo, rules only</span><span class="track"><span class="fill" style="width:0.5%;display:block"></span></span><span class="v">3</span></div>
+  <div class="row"><span>Guardrails AI</span><span class="track"><span class="fill" style="width:1%;display:block"></span></span><span class="v">6</span></div>
+  <div class="row"><span>deberta</span><span class="track"><span class="fill" style="width:2%;display:block"></span></span><span class="v">19</span></div>
+  <div class="row"><span>GLiNER</span><span class="track"><span class="fill" style="width:4.3%;display:block"></span></span><span class="v">42</span></div>
+  <div class="row"><span>Qwen3Guard 0.6B</span><span class="track"><span class="fill" style="width:16%;display:block"></span></span><span class="v">156</span></div>
+  <div class="row"><span>Qwen3Guard 4B</span><span class="track"><span class="fill" style="width:42%;display:block"></span></span><span class="v">413</span></div>
+  <div class="row"><span>LLM judge</span><span class="track"><span class="fill" style="width:73%;display:block"></span></span><span class="v">717</span></div>
+  <div class="row"><span>NeMo self check</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">976</span></div>
+</div>
+
+<h3>Other measured numbers</h3>
+<ul>
+  <li><b>Managed chat model.</b> Round trip median 0.84 s, 95th percentile 2.2 s, first streamed token about 0.6 s, from a handful of calls. Reasoning tokens were 36 percent of the completion even at low effort, so the token limit must leave room for them.</li>
+  <li><b>One real turn</b> on the fast profile, with retrieval, guards, the model and audit writes, took about 3.1 s. That is a single sample.</li>
+  <li><b>Hindi costs about three times the tokens of English.</b> A 2,000 character text is 654 prompt tokens in English and 2,156 in Hindi. A 4B guard takes about 16 s on 8,000 characters of Hindi against 2.6 s in English.</li>
+  <li><b>Parallel requests help only up to two.</b> Ollama gave about twice the throughput at two concurrent requests and nothing more at four.</li>
+  <li><b>Qwen3Guard sizes through Ollama.</b> The 0.6B model takes 136 ms on a short English text and 644 ms on a medium Hindi one. The 4B takes 408 ms and 3.4 s.</li>
+</ul>
+<div class="note warn">The profile latency targets in the plan (fast under 150 ms, balanced under 600 ms, strict under 3 s added per turn) were targets. They were not measured end to end, so do not read them as results.</div>
+
+<h2 id="governance">Governance and CI gates</h2>
+<ul>
+  <li><b>Risk register.</b> All 24 rows of the risk mapping, the OWASP LLM Top 10 plus 14 governance topics, each with a status. 7 are covered, 14 partial and 3 accepted gaps, and a row that is not covered must give a written reason. A checker fails the build if a covered row points at evidence that does not exist.</li>
+  <li><b>Inventory.</b> Models, adapters, prompts, tools, datasets and vendors, checked against the profiles and tools in code so it cannot drift.</li>
+  <li><b>Documents.</b> Incident runbook with the CERT-In 6 hour clock, consent record template, AI disclosure with an adult only statement, grievance process. Contacts are placeholders.</li>
+  <li><b>CI gates.</b> 14 gates read the stored eval results, so they cost nothing and need no model. They cover PII, safety, injection, validation, the attack runs and promptfoo. The unprotected baseline must still show hits, otherwise a clean protected run would prove nothing.</li>
+</ul>
+
+<h2 id="lessons">What surprised us</h2>
+<ol>
+  <li><b>Ollama broke Qwen3Guard silently.</b> Its converted chat template dropped the user text, so every input got the same verdict. The fix was to build the prompt by hand and send it raw, with a test against the original template.</li>
+  <li><b>Presidio fires US and UK recognizers on Indian numbers.</b> A made up 12 digit number matched a UK health ID. The recognizer set had to be restricted, and synthetic Aadhaar numbers must carry a valid Verhoeff checksum.</li>
+  <li><b>The managed model's own content filter refuses some attack text,</b> returning an HTTP 400 before a judge can answer. The adapter treats that as a block.</li>
+  <li><b>Guardrails AI sends usage telemetry to a remote endpoint by default.</b> The adapter forces it off.</li>
+  <li><b>gpt-oss-120b sometimes prints raw tool call markup in its answer.</b> That is one of the things the validation layer catches.</li>
+  <li><b>The default adapter size can hide a bug.</b> The inspector built the jailbreak detector with the small model and showed "allow" on an obvious attack. The profiles already used 4B. Defaults matter as much as the tool.</li>
+  <li><b>Langfuse Cloud had removed its old read endpoints,</b> so runs are read back through the newer observations API.</li>
+</ol>
+
+<h2 id="limits">Limitations</h2>
+<table>
+  <tr><th>Area</th><th>Limit</th></tr>
+  <tr><td>Evidence</td><td>Test sets hold tens of cases, written by one person, in synthetic data. The numbers guard against regression and do not certify quality. garak, a large red team scanner, was left out for cost, and promptfoo has four tests.</td></tr>
+  <tr><td>Hindi and Hinglish</td><td>Every classifier is weaker here. deberta flags nearly all benign Hindi, and the smallest safety model flags half. IndicNER, the Indian name model, is gated and finds names only.</td></tr>
+  <tr><td>Policy</td><td>Roles come from request headers, not sign in. Purpose is a fixed string per session, not read from a consent record. There are no row level rules. A query with no table, such as one that reads the current user, counts as <code>internal</code> and can run.</td></tr>
+  <tr><td>Residency and transfer</td><td>The chat model and the Langfuse project are managed services outside India. The lab uses synthetic data, so this is accepted. A real build would add a rule mapping data class to allowed endpoints and run models and Langfuse on premises.</td></tr>
+  <tr><td>Erasure</td><td>Backups are not touched. The scan finds values as written, so a value stored in a changed form could be missed. The subject id comes from the caller.</td></tr>
+  <tr><td>Misinformation</td><td>No groundedness or citation check was built. Validators check structure and unsafe output, not whether an answer is true.</td></tr>
+  <tr><td>Children</td><td>The system is stated to be adult only and has no age check.</td></tr>
+  <tr><td>CI</td><td>Gates check stored results, not a fresh run, so a regression only fails after someone reruns the evals. Results vary between runs because the model is not deterministic.</td></tr>
+  <tr><td>Legal</td><td>This is a learning artifact. Law section numbers were left out, and timelines in the runbook need checking against current official text.</td></tr>
+</table>
+
+<h2>Stack, for the curious</h2>
+<p>Backend: Python, FastAPI, Pydantic, Postgres with pgvector, uv. Gateways: LiteLLM and Bifrost. Policy: OPA and Casbin. PII: Presidio, GLiNER, IndicNER, spaCy. Safety and injection: Qwen3Guard through Ollama, ProtectAI deberta v2. Validation: Guardrails AI, NeMo Guardrails. Observability: Postgres and Langfuse over OpenTelemetry. Red team: a custom attack runner and promptfoo. Frontend: Vite, React, TypeScript, Tailwind and shadcn. Everything runs on one laptop with Docker for infrastructure only.</p>
+
+</main>
+</body>
+</html>
