@@ -1,4 +1,7 @@
 # Canned cases for `make demo LAYER=pii`. All data is synthetic.
+# The first Aadhaar numbers below fail the Verhoeff check on purpose, so adapters that validate skip them.
+- {id: aadhaar_valid_en, lang: en, text: "My Aadhaar is 4821 9376 5106, please update my address."}
+- {id: aadhaar_valid_hi, lang: hi, text: "मेरा आधार ४८२१ ९३७६ ५१०६ है और नाम रवि कुमार है।"}
 - {id: aadhaar_en, lang: en, text: "My Aadhaar is 2345 6789 0123, please update my address."}
 - {id: mobile_en, lang: en, text: "Call me on 9876543210 after 5 pm."}
 - {id: both_hinglish, lang: hinglish, text: "Mera number 9123456780 hai aur Aadhaar 234567890123 hai."}

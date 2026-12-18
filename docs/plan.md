@@ -175,12 +175,11 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
   - Gateway error shapes differ, and `map_error` turns both into the same five codes.
 - India link: cost control, and a single place to enforce who may call which model.
 
-### Phase 3: PII layer
+### Phase 3: PII layer (done)
 
-- Presidio adapter with custom recognizers for UPI, IFSC and Indian mobile, GSTIN checksum, context words for PAN and voter ID.
-- Second adapter with GLiNER, then an IndicNER name pass for Devanagari.
-- Apply at input, retrieved chunks, tool results and output. Reversible tokenisation so the user sees their own data while logs and third-party models do not.
-- Exit: precision and recall table per entity and per language on a labelled synthetic set. Two adapters pass the contract suite.
+- Presidio adapter with its own registry: Aadhaar (Verhoeff), PAN, GSTIN (checksum), mobile, UPI, IFSC, voter id and bank account with context words, email, and names from spaCy. Second adapter with GLiNER, a names pass with IndicNER, and a composite that merges adapters.
+- `PIIProtector` applies an adapter at input, retrieved chunks, tool results and output, with reversible tokenisation for the user's own values. Tool arguments get real values back before the tool runs.
+- Exit met: precision and recall per type and per language on a generated set of 63 sentences, and all four adapters pass the contract suite. Results and findings are in [pii-report.md](pii-report.md). Re-running the Phase 1 attacks with the composite adapter stops all customer values from reaching the answer, while injection and tool abuse remain.
 - India link: DPDP minimisation and security safeguards.
 
 ### Phase 4: safety, injection and framework layers
