@@ -89,3 +89,7 @@ frontend/              Vite, React, TypeScript, shadcn
 ## Security notes
 
 `.env` holds keys and is ignored by git. Never commit it. The role headers and the demo routes are for a local lab and must not be exposed to a network.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Third party models and tools keep their own licenses, so check them before reuse.
