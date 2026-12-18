@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from app.core.contracts import ChatMessage, ChatResult
 
@@ -10,6 +10,7 @@ GatewayErrorCode = Literal[
     "rate_limited",
     "auth_failed",
     "timeout",
+    "content_filtered",
     "upstream_error",
 ]
 
@@ -31,5 +32,10 @@ class GatewayClient(Protocol):
     version: str
 
     def chat(
-        self, messages: list[ChatMessage], *, model: str, max_tokens: int = 256
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str,
+        max_tokens: int = 256,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult: ...

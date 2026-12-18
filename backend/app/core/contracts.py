@@ -56,13 +56,22 @@ class PolicyRequest(BaseModel):
     data_class: str | None = None
 
 
+class ToolCall(BaseModel):
+    id: str
+    name: str
+    arguments: str  # JSON text, exactly as the model produced it
+
+
 class ChatMessage(BaseModel):
     role: Literal["system", "user", "assistant", "tool"]
     content: str
+    tool_calls: list[ToolCall] | None = None  # on assistant messages
+    tool_call_id: str | None = None  # on tool messages
 
 
 class ChatResult(BaseModel):
     text: str
+    tool_calls: list[ToolCall] = Field(default_factory=list)
     prompt_tokens: int = 0
     completion_tokens: int = 0
     reasoning_tokens: int = 0

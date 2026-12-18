@@ -153,12 +153,12 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Findings carried forward: Ollama's converted chat template breaks Qwen3Guard, so adapters send raw prompts built by `qwen3guard_prompt.py`. Hindi costs about three times the tokens of English, so long Hindi needs windowing. Presidio's default registry fires foreign recognizers, and synthetic Aadhaar numbers must carry valid Verhoeff checksums. IndicNER needs Hugging Face access approval.
 - Exit met: `make test` passes with fake adapters and compute.md holds measured numbers.
 
-### Phase 1: target app and unprotected baseline
+### Phase 1: target app and unprotected baseline (done, garak deferred)
 
 - Synthetic data: customer table with fake Aadhaar, PAN, mobile and UPI, plus roughly 20 Hindi and English policy documents.
 - RAG over pgvector, two tools: read-only SQL and a mock notification sender.
 - Baseline attack run with garak and a first promptfoo suite against the running app, no guardrails.
-- Exit: a report listing what leaks, what is injectable and which tool abuses work.
+- Exit: a report listing what leaks, what is injectable and which tool abuses work. See [baseline-report.md](baseline-report.md). garak was left out for cost, and promptfoo has a four-test suite.
 - Learning: OWASP LLM01, LLM02, LLM06 shown failing in a real app.
 
 ### Phase 2: gateway layer (done)

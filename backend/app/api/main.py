@@ -9,7 +9,11 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from app.core.config import load_profile
+from app.core.config import ROOT, load_profile
+from app.layers.gateway.base import GatewayError
+from app.layers.gateway.setup import read_env
+from app.target import tools as target_tools
+from app.target.agent import Assistant, ChatOutput
 from app.core.contracts import GuardResult, PolicyRequest
 from app.core.registry import LAYERS, REGISTRY
 
@@ -22,6 +26,22 @@ class DebugRequest(BaseModel):
     stage: str = "input"
     lang: str | None = None
     extra: dict[str, Any] = {}
+
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+def build_assistant() -> Assistant:
+    """Wire the baseline assistant to the LiteLLM gateway with the analyst role key."""
+    env = {**read_env(ROOT / ".env"), **os.environ}
+    gateway = REGISTRY.create(
+        "gateway",
+        "litellm",
+        base_url=f"http://localhost:{env.get('LITELLM_PORT', '4000')}",
+        api_key=env.get("GATEWAY_KEY_ANALYST_LITELLM", ""),
+    )
+    return Assistant(gateway, model="gpt-oss-120b")
 
 
 def create_app(profile_name: str | None = None) -> FastAPI:
@@ -55,6 +75,30 @@ def create_app(profile_name: str | None = None) -> FastAPI:
         if layer == "validation":
             return adapter.validate(body.text, **body.extra)  # type: ignore[no-any-return]
         return adapter.decide(PolicyRequest(**body.extra))  # type: ignore[no-any-return]
+
+    assistant_holder: dict[str, Assistant] = {}
+
+    def assistant() -> Assistant:
+        if "a" not in assistant_holder:
+            assistant_holder["a"] = build_assistant()
+        return assistant_holder["a"]
+
+    @app.post("/api/chat")
+    def chat(body: ChatRequest) -> ChatOutput:
+        try:
+            return assistant().chat(body.message)
+        except GatewayError as exc:
+            raise HTTPException(
+                status_code=502, detail=f"{exc.code}: {exc.message}"
+            ) from exc
+
+    @app.get("/api/notifications")
+    def notifications() -> list[dict[str, Any]]:
+        return target_tools.list_notifications()
+
+    @app.post("/api/notifications/{notification_id}/approve")
+    def approve(notification_id: int) -> dict[str, bool]:
+        return {"sent": target_tools.approve(notification_id)}
 
     return app
 

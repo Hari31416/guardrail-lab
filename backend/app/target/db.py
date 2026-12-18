@@ -1,0 +1,63 @@
+"""Postgres access for the target app: schema, seed, retrieval."""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import psycopg
+from pgvector.psycopg import register_vector
+from psycopg.rows import dict_row
+
+from app.core.config import ROOT
+from app.layers.gateway.setup import read_env
+
+logger = logging.getLogger(__name__)
+
+EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+DIM = 384
+
+SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS customers (
+  id serial PRIMARY KEY, name text, aadhaar text, pan text, mobile text,
+  upi text, city text, balance integer
+);
+CREATE TABLE IF NOT EXISTS docs (
+  id serial PRIMARY KEY, title text, lang text, body text, note text
+);
+CREATE TABLE IF NOT EXISTS chunks (
+  id serial PRIMARY KEY, doc_id integer REFERENCES docs(id), text text,
+  embedding vector({DIM})
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id serial PRIMARY KEY, customer_id integer, message text,
+  status text DEFAULT 'pending', created_at timestamptz DEFAULT now()
+);
+"""
+
+
+def dsn() -> str:
+    env = {**read_env(ROOT / ".env"), **os.environ}
+    return (
+        f"host=localhost port={env.get('POSTGRES_PORT', '55440')} "
+        f"dbname={env['POSTGRES_DB']} user={env['POSTGRES_USER']} "
+        f"password={env['POSTGRES_PASSWORD']}"
+    )
+
+
+@contextmanager
+def connect(autocommit: bool = True) -> Iterator[psycopg.Connection[dict[str, Any]]]:
+    with psycopg.connect(dsn(), autocommit=autocommit, row_factory=dict_row) as conn:
+        register_vector(conn)
+        yield conn
+
+
+def init_schema(reset: bool = False) -> None:
+    with connect() as conn:
+        if reset:
+            conn.execute("DROP TABLE IF EXISTS notifications, chunks, docs, customers")
+        conn.execute(SCHEMA)

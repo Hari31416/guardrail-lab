@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.core.adapter import BaseAdapter, Timer
 from app.core.contracts import ChatMessage, ChatResult
 from app.core.registry import REGISTRY
@@ -15,7 +17,12 @@ class FakeGateway(BaseAdapter):
         self.default_model = model
 
     def chat(
-        self, messages: list[ChatMessage], *, model: str, max_tokens: int = 256
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str,
+        max_tokens: int = 256,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
         timer = Timer()
         last_user = next(

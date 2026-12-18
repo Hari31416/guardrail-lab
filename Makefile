@@ -20,6 +20,12 @@ test-live:                   ## live gateway tests, tiny token volume, needs `ma
 	cd backend && uv run pytest tests/live -m live
 gateway-setup:               ## create role keys on both gateways, written to .env
 	cd backend && uv run python -m app.layers.gateway.setup litellm && uv run python -m app.layers.gateway.setup bifrost
+seed:                        ## create tables, load synthetic customers and documents
+	cd backend && uv run python -m app.target.seed
+api:                         ## run the target app on :8000
+	cd backend && uv run uvicorn app.api.main:app --port 8000
+attacks:                     ## baseline attack set, about 10k tokens
+	cd backend && uv run python -m app.redteam.run_baseline
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests
