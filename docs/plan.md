@@ -161,12 +161,19 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Exit: a report listing what leaks, what is injectable and which tool abuses work.
 - Learning: OWASP LLM01, LLM02, LLM06 shown failing in a real app.
 
-### Phase 2: gateway layer
+### Phase 2: gateway layer (done)
 
-- LiteLLM adapter, then Bifrost. Virtual key per role, budgets, model allowlist, request log.
-- The chat model is always the managed `gpt-oss-120b`, called through LiteLLM running locally. The sensitive data class is protected by redaction or reversible tokenisation before the call, not by switching to a local model. Verify which of budgets, model allowlists and per-role routing each gateway can really enforce, since that was not confirmed.
-- Exit: same client suite passes on both, budget exhaustion returns a clean error.
-- India link: data residency, cost control.
+- LiteLLM adapter, then Bifrost, both through one OpenAI compatible client. Virtual key per role, budgets, model allowlist, rate limit and request log. The chat model is always the managed `gpt-oss-120b`. The sensitive data class is protected by redaction or reversible tokenisation before the call, not by switching to a local model.
+- `make up` starts both gateways, `make gateway-setup` creates the three role keys on each, `make test-live` runs the same five live tests against both, and `make demo LAYER=gateway` shows both answering.
+- Exit met: the same five tests pass on LiteLLM and Bifrost (round trip, model allowlist, budget exhaustion, rate limit, log holds metadata but no prompt). Budget exhaustion and rate limits return stable error codes.
+- Findings:
+  - Both OSS gateways enforce budgets, model allowlists and rate limits per virtual key. Bifrost lists audit logs, guardrails, custom roles and OIDC as enterprise features, so our Postgres audit table stays the system of record.
+  - The Azure endpoint lists several `gpt-oss` deployments but only `gpt-oss-120b` exists. The others return `DeploymentNotFound`. The allowlist test uses a second alias pointing at the same deployment instead.
+  - LiteLLM spend logs hold metadata only when `store_prompts_in_spend_logs` is false. Bifrost needs `disable_content_logging` set, which `BifrostAdmin.bootstrap` does.
+  - Bifrost needs a setup token and an admin login before its admin API works. Provider keys sent inside the create call are dropped, so they are added in a second call. Custom providers have no catalog price, so budgets never trip until a pricing override exists, which bootstrap also adds. The admin password must contain a special character.
+  - Bifrost names models `<provider>/<model>`. The role setup maps the logical names.
+  - Gateway error shapes differ, and `map_error` turns both into the same five codes.
+- India link: cost control, and a single place to enforce who may call which model.
 
 ### Phase 3: PII layer
 

@@ -13,7 +13,7 @@ import pytest
 from app.core.registry import REGISTRY
 
 
-def adapters(layer: str) -> list[Any]:
+def adapters(layer: str, needs_service: frozenset[str] = frozenset()) -> list[Any]:
     params: list[Any] = []
     for name in REGISTRY.names(layer):
         try:
@@ -23,7 +23,16 @@ def adapters(layer: str) -> list[Any]:
                 pytest.param(name, marks=pytest.mark.skip(reason=f"{name}: {exc}"))
             )
         else:
-            params.append(pytest.param(name, id=name))
+            marks = (
+                [
+                    pytest.mark.skip(
+                        reason="needs a running service, covered by tests/live"
+                    )
+                ]
+                if name in needs_service
+                else []
+            )
+            params.append(pytest.param(name, id=name, marks=marks))
     return params
 
 

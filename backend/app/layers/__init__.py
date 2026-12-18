@@ -7,6 +7,7 @@ def load_builtin() -> None:
     """Import the always-available fake adapters so they register themselves."""
     from app.layers.audit import fake as _audit  # noqa: F401
     from app.layers.gateway import fake as _gateway  # noqa: F401
+    from app.layers.gateway import openai_compat as _openai_compat  # noqa: F401
     from app.layers.injection import fake as _injection  # noqa: F401
     from app.layers.pii import fake as _pii  # noqa: F401
     from app.layers.policy import fake as _policy  # noqa: F401

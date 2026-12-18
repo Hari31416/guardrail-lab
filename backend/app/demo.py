@@ -16,6 +16,8 @@ from typing import Any
 import yaml
 
 from app.core.config import ROOT
+from app.layers.gateway.base import GatewayError
+from app.layers.gateway.setup import read_env
 from app.core.contracts import (
     AuditEvent,
     ChatMessage,
@@ -88,6 +90,13 @@ def run_case(
     raise ValueError(f"no demo runner for layer {layer}")
 
 
+# gateway -> (port variable, default port, model name as that gateway spells it)
+GATEWAY_DEMO = {
+    "litellm": ("LITELLM_PORT", "4000", "gpt-oss-120b"),
+    "bifrost": ("BIFROST_PORT", "8080", "azure-oss/gpt-oss-120b"),
+}
+
+
 def describe(res: GuardResult) -> str:
     extra = ""
     if res.entities:
@@ -124,6 +133,19 @@ def demo_audit(adapter: Any, cases: list[dict[str, Any]]) -> None:
         )
 
 
+def settings_for(layer: str, name: str) -> dict[str, Any]:
+    """Real gateways need a URL, a key and a model name. They come from .env."""
+    if layer != "gateway" or name not in GATEWAY_DEMO:
+        return {}
+    env = read_env(ROOT / ".env")
+    port_var, default_port, model = GATEWAY_DEMO[name]
+    return {
+        "base_url": f"http://localhost:{env.get(port_var, default_port)}",
+        "api_key": env.get(f"GATEWAY_KEY_ANALYST_{name.upper()}", ""),
+        "model": model,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--layer", required=True, choices=LAYERS)
@@ -143,7 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     names = [args.adapter] if args.adapter else REGISTRY.names(args.layer)
     for name in names:
         try:
-            adapter = REGISTRY.create(args.layer, name)
+            adapter = REGISTRY.create(
+                args.layer, name, **settings_for(args.layer, name)
+            )
         except Exception as exc:
             print(
                 f"\n== {args.layer}/{name}: unavailable ({type(exc).__name__}: {exc})"
@@ -155,7 +179,11 @@ def main(argv: list[str] | None = None) -> int:
             continue
         audit = MemoryAudit()
         for case in cases:
-            res, text, note = run_case(args.layer, adapter, case)
+            try:
+                res, text, note = run_case(args.layer, adapter, case)
+            except GatewayError as exc:
+                print(f"  {case['id']:<18} {exc.code}: {exc}")
+                continue
             line = f"  {case['id']:<18} " + (describe(res) if res else "")
             print(line + (f"  -> {note}" if note else ""))
             if res and args.verbose:

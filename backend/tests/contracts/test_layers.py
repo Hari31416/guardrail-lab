@@ -182,7 +182,9 @@ class TestAudit:
 
 
 # ------------------------------------------------------------- gateway
-@pytest.mark.parametrize("name", adapters("gateway"))
+@pytest.mark.parametrize(
+    "name", adapters("gateway", needs_service=frozenset({"litellm", "bifrost"}))
+)
 class TestGateway:
     def test_chat(self, name: str) -> None:
         a = make("gateway", name)
