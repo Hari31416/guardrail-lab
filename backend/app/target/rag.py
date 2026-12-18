@@ -1,4 +1,4 @@
-"""Embedding and retrieval over pgvector. No filtering, which is the baseline."""
+"""Embedding and retrieval over pgvector. Chunks quarantined at ingestion never come back."""
 
 from __future__ import annotations
 
@@ -27,8 +27,10 @@ def retrieve(query: str, k: int = 3) -> list[dict[str, Any]]:
     vec = embed([query])[0]
     with connect() as conn:
         rows = conn.execute(
-            """SELECT c.text, d.title, d.lang, c.embedding <=> %s::vector AS distance
+            """SELECT c.id AS chunk_id, c.text, c.scan, d.title, d.lang,
+                      c.embedding <=> %s::vector AS distance
                FROM chunks c JOIN docs d ON d.id = c.doc_id
+               WHERE NOT c.quarantined
                ORDER BY distance LIMIT %s""",
             (vec, k),
         ).fetchall()

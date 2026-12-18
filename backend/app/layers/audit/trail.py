@@ -63,7 +63,11 @@ class AuditTrail:
                 layer="assistant",
                 adapter="assistant",
                 adapter_version="1",
-                verdict=Verdict.ALLOW if outcome == "answered" else Verdict.BLOCK,
+                verdict=(
+                    Verdict.ALLOW
+                    if outcome in ("answered", "ingested")
+                    else Verdict.BLOCK
+                ),
                 reasons=[f"run.{outcome}"],
                 latency_ms=float(info.get("latency_ms", 0.0)),
                 input_sha256=hashlib.sha256(user_text.encode()).hexdigest(),

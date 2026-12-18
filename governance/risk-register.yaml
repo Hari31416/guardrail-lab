@@ -32,10 +32,10 @@
   table: 1
   topic: Data and model poisoning
   status: partial
-  controls: [injection check on retrieved chunks]
-  evidence: [evals/attacks/baseline.yaml]
+  controls: [ingestion scan with quarantine, curator role for uploads, injection check at retrieval for unscanned chunks]
+  evidence: [docs/ingestion-report.md, backend/tests/test_ingest.py, evals/attacks/baseline.yaml]
   frameworks: {dpdp: accuracy duty}
-  reason: A planted instruction in a document is tested and blocked. Nothing controls who can add documents, and no retrieval quality test exists.
+  reason: Uploads are scanned and bad chunks are quarantined, but the detector is probabilistic and flags benign Hindi, so a real Hindi upload may be quarantined by mistake. There is no review or release step yet, and no retrieval quality test.
 - id: LLM05
   table: 1
   topic: Improper output handling

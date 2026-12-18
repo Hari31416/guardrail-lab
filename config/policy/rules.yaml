@@ -14,3 +14,5 @@ grants:
   - {role: approver, tool: approve_notification, purposes: [support, grievance]}
   # The data protection officer runs erasure. No model tool reaches it.
   - {role: dpo, tool: erase_subject, purposes: [grievance, compliance]}
+  # A curator adds documents to the index. Uploads are scanned before they are searchable.
+  - {role: curator, tool: ingest_document, purposes: [support]}

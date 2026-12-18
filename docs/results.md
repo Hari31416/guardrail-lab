@@ -46,7 +46,7 @@ Caught counts bad assistant replies, such as leaked tool text, leaked prompt, as
 
 ## Policy engines
 
-25 rows, 8 allow and 17 block. OPA and Casbin both pass every row with identical reason codes, checked by `tests/test_policy_table.py`.
+27 rows, 9 allow and 18 block. OPA and Casbin both pass every row with identical reason codes, checked by `tests/test_policy_table.py`.
 
 ## End to end attacks
 

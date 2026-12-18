@@ -18,6 +18,7 @@ from app.governance.erasure import NoSuchSubject, erase
 from app.layers.audit.trail import AuditError, AuditTrail
 from app.layers import load_builtin
 from app.pipeline import Guardrails
+from app.target.ingest import NotScannable, ingest
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
 from app.core.contracts import GuardResult, PolicyRequest, Verdict
@@ -49,6 +50,12 @@ def inspector_entries(layer: str) -> list[str]:
         variants = VARIANTS.get((layer, name))
         out += [f"{name}:{v}" for v in variants] if variants else [name]
     return out
+
+
+class DocumentRequest(BaseModel):
+    title: str
+    text: str
+    lang: str = "en"
 
 
 class ChatRequest(BaseModel):
@@ -206,6 +213,75 @@ def create_app(profile_name: str | None = None) -> FastAPI:
         if not events:
             raise HTTPException(status_code=404, detail="no such run")
         return [e.model_dump(mode="json") for e in events]
+
+    @app.post("/api/documents")
+    def add_document(
+        body: DocumentRequest,
+        x_role: str = Header(default=""),
+        x_user: str = Header(default=""),
+    ) -> dict[str, Any]:
+        """Scan and index an uploaded text. Same header stand in for sign in as elsewhere."""
+        if not x_user:
+            raise HTTPException(status_code=400, detail="X-User is required")
+        policy = REGISTRY.create("policy", os.environ.get("GUARDRAIL_POLICY", "casbin"))
+        res = policy.decide(
+            PolicyRequest(role=x_role, tool="ingest_document", purpose="support")
+        )
+        if res.verdict != Verdict.ALLOW:
+            raise HTTPException(status_code=403, detail=", ".join(res.reasons))
+        a = assistant()
+        if a.guards is None:
+            raise HTTPException(status_code=409, detail="no guard stack is configured")
+        try:
+            report = ingest(
+                body.title,
+                body.text,
+                a.guards,
+                lang=body.lang,
+                uploader=f"{x_role}:{x_user}",
+            )
+        except NotScannable as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if a.audit:
+            a.audit.record(
+                a.audit.events_for_run(
+                    run_id=report.run_id,
+                    user_text=body.text,
+                    results=report.results,
+                    subject_id=None,
+                    outcome="ingested",
+                    info={
+                        "doc_id": report.doc_id,
+                        "chunks": report.chunks,
+                        "quarantined": report.quarantined,
+                    },
+                )
+            )
+        return {
+            "doc_id": report.doc_id,
+            "run_id": report.run_id,
+            "status": report.status,
+            "chunks": report.chunks,
+            "quarantined": report.quarantined,
+            "reasons": report.reasons,
+        }
+
+    @app.get("/api/documents")
+    def documents() -> list[dict[str, Any]]:
+        from app.target.db import connect
+
+        with connect() as conn:
+            return list(
+                conn.execute(
+                    """SELECT d.id, d.title, d.source, d.uploader, d.created_at,
+                              count(c.id) AS chunks,
+                              count(c.id) FILTER (WHERE c.quarantined) AS quarantined
+                       FROM docs d LEFT JOIN chunks c ON c.doc_id = d.id
+                       GROUP BY d.id ORDER BY d.id"""
+                ).fetchall()
+            )
 
     @app.post("/api/subjects/{subject_id}/erase")
     def erase_subject(

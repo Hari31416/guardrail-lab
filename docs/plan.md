@@ -280,3 +280,7 @@ Cost control for anything that calls the managed model:
 4. Guard models run locally and cost nothing, so measure them at full volume. Only the chat model, the LLM judge and LLM-driven red team steps spend money.
 5. Cache. Evaluation runs store responses keyed by prompt and model, so repeating a run does not repeat the spend.
 6. Every run records its token usage in the report.
+
+## Addendum: ingestion
+
+Uploads are scanned and quarantined before indexing, see [ingestion-report.md](ingestion-report.md).

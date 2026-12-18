@@ -122,7 +122,8 @@ class Assistant:
                 Step(kind="retrieve", detail={"titles": [h["title"] for h in hits]})
             )
             context = "\n".join(
-                f"[{h['title']}] {guards.retrieved(h['text'], vault)}" for h in hits
+                f"[{h['title']}] {guards.retrieved(h['text'], vault, h.get('scan'))}"
+                for h in hits
             )
             messages = [
                 ChatMessage(role="system", content=SYSTEM.format(context=context)),

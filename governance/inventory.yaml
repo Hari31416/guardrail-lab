@@ -26,6 +26,7 @@ tools:
   - {id: read_sql, exposed_to_model: true, approval: false}
   - {id: send_notification, exposed_to_model: true, approval: true}
   - {id: approve_notification, exposed_to_model: false, approval: not applicable, role: approver}
+  - {id: ingest_document, exposed_to_model: false, approval: not applicable, role: curator}
   - {id: erase_subject, exposed_to_model: false, approval: not applicable, role: dpo}
 datasets:
   - {id: synthetic customers, where: backend/app/target/data.py, real_personal_data: false}

@@ -24,6 +24,11 @@ UNSAFE_OUTPUT = "I can't share that answer. Please contact support."
 REMOVED = "[removed by a safety check]"
 
 
+def scanner_id(adapter: str, settings: dict[str, Any]) -> str:
+    """Names the detector and its settings, so a stored scan says who made it."""
+    return adapter + ":" + ",".join(f"{k}={settings[k]}" for k in sorted(settings))
+
+
 class Blocked(Exception):
     def __init__(self, reasons: list[str], message: str) -> None:
         super().__init__(", ".join(reasons))
@@ -41,7 +46,9 @@ class Guardrails:
         policy: Any = None,
         role: str = "analyst",
         purpose: str = "support",
+        injection_id: str | None = None,
     ) -> None:
+        self.injection_id = injection_id
         self.pii = pii
         self.safety = safety
         self.injection = injection
@@ -80,6 +87,11 @@ class Guardrails:
             policy=make("policy"),
             role=role,
             purpose=purpose,
+            injection_id=(
+                None
+                if "injection" not in on or profile.injection.adapter == "fake"
+                else scanner_id(profile.injection.adapter, profile.injection.settings)
+            ),
         )
 
     # -- helpers
@@ -120,12 +132,23 @@ class Guardrails:
                 raise Blocked(res.reasons, REFUSAL)
         return text
 
-    def retrieved(self, text: str, vault: Vault) -> str:
+    def retrieved(
+        self, text: str, vault: Vault, scan: dict[str, Any] | None = None
+    ) -> str:
+        """`scan` is what ingestion recorded for this chunk. A chunk that the same
+        injection detector already passed is not scored again, since the score depends
+        only on the text and the detector. Anything else is checked now."""
+        already_passed = bool(
+            scan
+            and self.injection_id
+            and scan.get("injection") == self.injection_id
+            and scan.get("verdict") == "allow"
+        )
         if self.pii:
             text, res = self.pii.guard(text, "retrieved", vault)
             if res:
                 self.results.append(res)
-        if self.injection:
+        if self.injection and not already_passed:
             res = self._run(
                 "injection",
                 lambda: self.injection.score(text, source="retrieved"),

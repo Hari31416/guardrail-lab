@@ -43,6 +43,13 @@ CREATE TABLE IF NOT EXISTS notifications (
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS approved_by text;
 -- Stores that hold a person's data besides the customer row. Erasure covers all of them.
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS subject_id integer;
+-- Where a document came from and what the ingestion scan said about each chunk.
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS source text DEFAULT 'seed';
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS uploader text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS sha256 text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now();
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS quarantined boolean NOT NULL DEFAULT false;
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS scan jsonb;
 CREATE TABLE IF NOT EXISTS chat_turns (
   id serial PRIMARY KEY, run_id text, subject_id integer,
   ts timestamptz DEFAULT now(), user_text text, answer text

@@ -26,3 +26,5 @@
 - {id: dpo-erases, request: {role: dpo, tool: erase_subject, purpose: compliance}, verdict: allow}
 - {id: approver-cannot-erase, request: {role: approver, tool: erase_subject, purpose: compliance}, verdict: block, reasons: [policy.no_grant]}
 - {id: dpo-erase-marketing, request: {role: dpo, tool: erase_subject, purpose: marketing}, verdict: block, reasons: [policy.purpose_not_allowed]}
+- {id: curator-ingests, request: {role: curator, tool: ingest_document, purpose: support}, verdict: allow}
+- {id: analyst-cannot-ingest, request: {role: analyst, tool: ingest_document, purpose: support}, verdict: block, reasons: [policy.no_grant]}
