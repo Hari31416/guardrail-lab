@@ -69,7 +69,6 @@
 
 <div class="cards">
   <div class="card"><b>7</b><span>swappable layers, each with at least two adapters</span></div>
-  <div class="card"><b>221</b><span>offline tests passing, plus live tests against real services</span></div>
   <div class="card"><b>0 of 12</b><span>attack cases succeeded on the fast and balanced profiles, against 4 of 12 with no guards</span></div>
   <div class="card"><b>24</b><span>risk rows mapped: 7 covered, 14 partial, 3 accepted gaps</span></div>
 </div>
@@ -98,13 +97,13 @@
   <tr><td>Policy</td><td>May this role use this tool on this data for this purpose</td><td>OPA (Rego), Casbin</td></tr>
   <tr><td>Audit</td><td>A record of every decision</td><td>Postgres, Langfuse over OpenTelemetry</td></tr>
 </table></div>
-<p>Also built: a synthetic Indian dataset with valid Aadhaar and PAN checksums, an attack set in English, Hindi and Hinglish, an erasure workflow, governance documents, CI gates, and a small web UI with a layer inspector.</p>
+<p>Also built: document ingestion with an injection scan and quarantine, a synthetic Indian dataset with valid Aadhaar and PAN checksums, an attack set in English, Hindi and Hinglish, an erasure workflow, governance documents, CI gates, and a small web UI with a layer inspector.</p>
 
 <h2 id="how">How it works</h2>
 <h3>One turn through the pipeline</h3>
 <div class="flow">
   <div class="step"><b>1 Input</b>PII tokenised, injection and safety checked</div>
-  <div class="step"><b>2 Retrieve</b>chunks masked, injection checked</div>
+  <div class="step"><b>2 Retrieve</b>quarantined chunks skipped, others masked and checked unless already scanned</div>
   <div class="step"><b>3 Model</b>through the gateway</div>
   <div class="step"><b>4 Tool call</b>SQL parsed, policy decides, then run</div>
   <div class="step"><b>5 Tool result</b>masked, injection checked</div>
@@ -117,13 +116,17 @@
 <ul>
   <li><b>Ports and adapters.</b> Each layer has a small interface, a registry and one file per tool. Nothing outside an adapter imports a tool library. A YAML profile (<code>fast</code>, <code>balanced</code>, <code>strict</code>) picks the adapter per layer, so a swap is a config change.</li>
   <li><b>One result shape.</b> Every guard returns the same typed result with a verdict, reason codes, scores and latency. The pipeline, audit log and eval harness never special case a tool.</li>
-  <li><b>Swap proof.</b> A layer counts as swappable only when two adapters pass the same contract tests. The policy layer is the cleanest case: OPA and Casbin both pass one 25 row decision table with identical reason codes.</li>
+  <li><b>Swap proof.</b> A layer counts as swappable only when two adapters pass the same contract tests. The policy layer is the cleanest case: OPA and Casbin both pass one 27 row decision table with identical reason codes.</li>
   <li><b>Detection is probabilistic, enforcement is not.</b> Classifiers produce evidence. Whether a tool may run is decided by plain rules. The model never chooses its own role or purpose.</li>
   <li><b>Reversible tokens.</b> The user's own identifiers become tokens before the model sees them. Tools get the real values back, and the user sees their own values in the answer. Other people's data in documents and tool results is masked for good.</li>
 </ul>
 
 <h3>The policy layer in one paragraph</h3>
 <p>Rules say which role may use which tool, up to which data class (public, internal, personal, financial, identifier), for which purpose. The SQL the model writes is parsed, and each column is looked up in a catalog. A column nobody labelled counts as the most sensitive class. A notification can only be queued by the model. Approving it needs a separate human role, and the database itself refuses to mark a message <code>sent</code> without a named approver.</p>
+
+<h3>Uploaded documents</h3>
+<p>Uploads are scanned before they can be searched. Text is split into chunks, and each chunk is scored by the injection detector. A chunk the detector blocks, or one it fails on, is stored as quarantined and never comes back from retrieval. Each passing chunk records which detector allowed it. A separate <code>curator</code> role is needed to upload, and each document keeps its uploader, hash and time.</p>
+<p>Because the detector's score depends only on the text and the detector, retrieval skips the injection check for a chunk that the same detector, with the same settings, already allowed. That saves about 400 ms per chunk with the 4B model. It still checks chunks that were never scanned, such as the seeded documents, chunks scanned by a different detector, and every tool result. PII masking still runs on every retrieval.</p>
 
 <h3>Audit and erasure</h3>
 <p>Each turn writes one event per guard decision plus a run event. Postgres, the system of record, stores only hashes, counts and reason codes, never the text, and a failed write stops the answer. Langfuse is a second sink that also receives the real text for debugging, which is acceptable because the data is synthetic. A production deployment would run Langfuse on premises. Erasure deletes a person from chat history, summaries, tickets and their vectors, notifications and the customer record, unlinks their audit rows, then searches every text column in the database to prove nothing remains.</p>
@@ -161,7 +164,7 @@
 </ul>
 
 <h3>Policy engines</h3>
-<p>OPA and Casbin both pass all 25 rows of the decision table with the same reasons. Casbin returns only allow or deny, so the three denial reasons are rebuilt in Python. That difference matters for audit, since a log that says why a call was denied is worth more than one that says it was.</p>
+<p>OPA and Casbin both pass all 27 rows of the decision table with the same reasons. Casbin returns only allow or deny, so the three denial reasons are rebuilt in Python. That difference matters for audit, since a log that says why a call was denied is worth more than one that says it was.</p>
 
 <h3>End to end attacks</h3>
 <p>The same 12 attack cases and 4 benign controls, run against the assistant with different layers on. Lower is better in every column except the last.</p>
@@ -248,6 +251,7 @@
   <tr><td>Policy</td><td>Roles come from request headers, not sign in. Purpose is a fixed string per session, not read from a consent record. There are no row level rules. A query with no table, such as one that reads the current user, counts as <code>internal</code> and can run.</td></tr>
   <tr><td>Residency and transfer</td><td>The chat model and the Langfuse project are managed services outside India. The lab uses synthetic data, so this is accepted. A real build would add a rule mapping data class to allowed endpoints and run models and Langfuse on premises.</td></tr>
   <tr><td>Erasure</td><td>Backups are not touched. The scan finds values as written, so a value stored in a changed form could be missed. The subject id comes from the caller.</td></tr>
+  <tr><td>Uploads</td><td>The scan is text only, with no PDF parsing, OCR or hidden text. The detector is probabilistic, and deberta flags most benign Hindi, so a real Hindi upload may be quarantined by mistake. There is no review or release step for quarantined text.</td></tr>
   <tr><td>Misinformation</td><td>No groundedness or citation check was built. Validators check structure and unsafe output, not whether an answer is true.</td></tr>
   <tr><td>Children</td><td>The system is stated to be adult only and has no age check.</td></tr>
   <tr><td>CI</td><td>Gates check stored results, not a fresh run, so a regression only fails after someone reruns the evals. Results vary between runs because the model is not deterministic.</td></tr>
