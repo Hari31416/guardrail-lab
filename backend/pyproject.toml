@@ -23,6 +23,14 @@ dev = [
     "pytest>=8.3",
     "types-PyYAML",
 ]
+pii = [
+    "en-core-web-sm",
+    "gliner>=0.2",
+    "presidio-analyzer>=2.2,<3",
+    "spacy>=3.8,<3.9",
+    "torch>=2.5,<2.16",
+    "transformers>=4.51,<5",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -38,3 +46,15 @@ files = ["app"]
 
 [tool.black]
 target-version = ["py312"]
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+
+[tool.uv]
+default-groups = ["dev", "pii"]
+
+[[tool.mypy.overrides]]
+module = ["gliner.*", "presidio_analyzer.*", "transformers.*", "spacy.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true
+disallow_untyped_calls = false

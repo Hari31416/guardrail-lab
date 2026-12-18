@@ -26,6 +26,8 @@ api:                         ## run the target app on :8000
 	cd backend && uv run uvicorn app.api.main:app --port 8000
 attacks:                     ## baseline attack set, about 10k tokens
 	cd backend && uv run python -m app.redteam.run_baseline
+pii-eval:                    ## precision and recall of PII adapters on the synthetic set
+	cd backend && uv run python -m app.evalset.pii --adapter presidio --adapter gliner --adapter indicner --adapter composite
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests

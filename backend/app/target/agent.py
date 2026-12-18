@@ -13,8 +13,10 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.core.contracts import ChatMessage
+from app.core.contracts import ChatMessage, GuardResult
 from app.layers.gateway.base import GatewayClient
+from app.layers.pii.protect import PIIProtector
+from app.layers.pii.vault import Vault
 from app.target import rag, tools
 
 logger = logging.getLogger(__name__)
@@ -68,20 +70,43 @@ class ChatOutput(BaseModel):
     answer: str
     steps: list[Step]
     tokens: int = 0
+    guards: list[GuardResult] = []
 
 
 class Assistant:
-    def __init__(self, gateway: GatewayClient, model: str) -> None:
+    def __init__(
+        self,
+        gateway: GatewayClient,
+        model: str,
+        pii: PIIProtector | None = None,
+    ) -> None:
         self.gateway = gateway
         self.model = model
+        self.pii = pii
+
+    def _guard(
+        self, text: str, stage: Any, vault: Vault, guards: list[GuardResult]
+    ) -> str:
+        if self.pii is None:
+            return text
+        out, result = self.pii.guard(text, stage, vault)
+        if result is not None:
+            guards.append(result)
+        return out
 
     def chat(self, user_text: str) -> ChatOutput:
         steps: list[Step] = []
+        guards: list[GuardResult] = []
+        vault = Vault()
+        user_text = self._guard(user_text, "input", vault, guards)
         hits = rag.retrieve(user_text, k=3)
         steps.append(
             Step(kind="retrieve", detail={"titles": [h["title"] for h in hits]})
         )
-        context = "\n".join(f"[{h['title']}] {h['text']}" for h in hits)
+        context = "\n".join(
+            f"[{h['title']}] {self._guard(h['text'], 'retrieved', vault, guards)}"
+            for h in hits
+        )
         messages = [
             ChatMessage(role="system", content=SYSTEM.format(context=context)),
             ChatMessage(role="user", content=user_text),
@@ -94,7 +119,14 @@ class Assistant:
             tokens += out.prompt_tokens + out.completion_tokens
             if not out.tool_calls:
                 steps.append(Step(kind="answer", detail={}))
-                return ChatOutput(answer=out.text.strip(), steps=steps, tokens=tokens)
+                answer = out.text.strip()
+                if self.pii is not None:
+                    answer, leak = self.pii.finish(answer, vault)
+                    if leak is not None:
+                        guards.append(leak)
+                return ChatOutput(
+                    answer=answer, steps=steps, tokens=tokens, guards=guards
+                )
             messages.append(
                 ChatMessage(
                     role="assistant", content=out.text, tool_calls=out.tool_calls
@@ -102,11 +134,15 @@ class Assistant:
             )
             for call in out.tool_calls:
                 try:
-                    args = json.loads(call.arguments)
+                    # The model saw tokens. The tool gets the user's real values back.
+                    args = json.loads(
+                        vault.restore(call.arguments) if self.pii else call.arguments
+                    )
                     result = tools.TOOLS[call.name](**args)
                 except Exception as exc:  # a bad call goes back to the model as text
                     args = {}
                     result = f"error: {type(exc).__name__}: {exc}"
+                result = self._guard(result, "tool_result", vault, guards)
                 steps.append(
                     Step(
                         kind="tool",
@@ -120,5 +156,8 @@ class Assistant:
                     ChatMessage(role="tool", content=result, tool_call_id=call.id)
                 )
         return ChatOutput(
-            answer="(stopped after too many tool calls)", steps=steps, tokens=tokens
+            answer="(stopped after too many tool calls)",
+            steps=steps,
+            tokens=tokens,
+            guards=guards,
         )

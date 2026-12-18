@@ -13,3 +13,14 @@ def load_builtin() -> None:
     from app.layers.policy import fake as _policy  # noqa: F401
     from app.layers.safety import fake as _safety  # noqa: F401
     from app.layers.validation import fake as _validation  # noqa: F401
+
+    from app.core.registry import REGISTRY
+
+    # Adapters that need heavy libraries load only when someone asks for them.
+    for name, cls in {
+        "presidio": "presidio_adapter:PresidioPII",
+        "gliner": "gliner_adapter:GlinerPII",
+        "indicner": "indicner_adapter:IndicNERPII",
+        "composite": "composite:CompositePII",
+    }.items():
+        REGISTRY.register_lazy("pii", name, f"app.layers.pii.{cls}")

@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from app.core.config import ROOT, load_profile
 from app.layers.gateway.base import GatewayError
 from app.layers.gateway.setup import read_env
+from app.layers.pii.protect import PIIProtector
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
 from app.core.contracts import GuardResult, PolicyRequest
@@ -32,7 +33,7 @@ class ChatRequest(BaseModel):
     message: str
 
 
-def build_assistant() -> Assistant:
+def build_assistant(pii_adapter: str | None = None) -> Assistant:
     """Wire the baseline assistant to the LiteLLM gateway with the analyst role key."""
     env = {**read_env(ROOT / ".env"), **os.environ}
     gateway = REGISTRY.create(
@@ -41,7 +42,10 @@ def build_assistant() -> Assistant:
         base_url=f"http://localhost:{env.get('LITELLM_PORT', '4000')}",
         api_key=env.get("GATEWAY_KEY_ANALYST_LITELLM", ""),
     )
-    return Assistant(gateway, model="gpt-oss-120b")
+    pii = None
+    if pii_adapter:
+        pii = PIIProtector(REGISTRY.create("pii", pii_adapter))
+    return Assistant(gateway, model="gpt-oss-120b", pii=pii)
 
 
 def create_app(profile_name: str | None = None) -> FastAPI:
@@ -80,7 +84,7 @@ def create_app(profile_name: str | None = None) -> FastAPI:
 
     def assistant() -> Assistant:
         if "a" not in assistant_holder:
-            assistant_holder["a"] = build_assistant()
+            assistant_holder["a"] = build_assistant(os.environ.get("GUARDRAIL_PII"))
         return assistant_holder["a"]
 
     @app.post("/api/chat")

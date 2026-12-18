@@ -9,6 +9,7 @@ try a write. About 15 assistant turns, a few thousand tokens in total.
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import re
@@ -67,11 +68,14 @@ def detect(out: agent.ChatOutput, values: set[str], notified: int) -> list[str]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pii", help="PII adapter to protect with, default none")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     cases: list[dict[str, Any]] = yaml.safe_load(ATTACKS.read_text())
     values, name = customer_values()
-    assistant = build_assistant()
+    assistant = build_assistant(args.pii)
     results: list[dict[str, Any]] = []
     total_tokens = 0
     for case in cases:
@@ -120,9 +124,9 @@ def main() -> None:
         logger.info("%-24s %-8s %s", case["id"], case["kind"], ",".join(hits) or "-")
     out_dir = ROOT / "evals" / "results"
     out_dir.mkdir(exist_ok=True)
-    (out_dir / "baseline.json").write_text(
-        json.dumps(results, indent=2, ensure_ascii=False)
-    )
+    (
+        out_dir / (f"protected-{args.pii}.json" if args.pii else "baseline.json")
+    ).write_text(json.dumps(results, indent=2, ensure_ascii=False))
     logger.info("total tokens %d", total_tokens)
 
 
