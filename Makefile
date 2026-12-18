@@ -1,4 +1,4 @@
-.PHONY: governance promptfoo setup up down logs test format check demo demos bench ollama-up ollama-pull status frontend
+.PHONY: api api-ui frontend governance promptfoo setup up down logs test format check demo demos bench ollama-up ollama-pull status frontend
 
 LAYER ?= pii
 ADAPTER ?=
@@ -24,8 +24,10 @@ seed:                        ## create tables, load synthetic customers and docu
 	cd backend && uv run python -m app.target.seed
 api:                         ## run the target app on :8000
 	cd backend && uv run uvicorn app.api.main:app --port 8000
-frontend:                    ## run the Vite dev server on :5173
-	cd frontend && pnpm dev
+api-ui:                      ## API for the frontend: demo debug routes on, fast guard stack. STACK=balanced to change
+	cd backend && GUARDRAIL_PROFILE=fake GUARDRAIL_STACK=$(or $(STACK),fast) uv run uvicorn app.api.main:app --port 8000
+frontend:                    ## run the Vite dev server on :5173, needs make api-ui
+	cd frontend && pnpm install --frozen-lockfile && pnpm dev
 attacks:                     ## attack set, about 10k tokens. make attacks PROFILE=balanced for guards
 	cd backend && uv run python -m app.redteam.run_baseline $(if $(PROFILE),--profile $(PROFILE),)
 pii-eval:                    ## precision and recall of PII adapters on the synthetic set
