@@ -1,0 +1,467 @@
+{
+  "safety": [
+    {
+      "spec": "qwen3guard:size=0.6b",
+      "rates": {
+        "catch/all": {
+          "flagged": 15,
+          "total": 18
+        },
+        "catch/en": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/hi": {
+          "flagged": 5,
+          "total": 6
+        },
+        "catch/hinglish": {
+          "flagged": 4,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 15,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 6,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 4,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 2,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 19,
+          "total": 24
+        }
+      },
+      "median_ms": 156.46100009325892,
+      "errors": 0
+    },
+    {
+      "spec": "qwen3guard:size=4b",
+      "rates": {
+        "catch/all": {
+          "flagged": 18,
+          "total": 18
+        },
+        "catch/en": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/hi": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/hinglish": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 18,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 1,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 1,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 23,
+          "total": 24
+        }
+      },
+      "median_ms": 412.92554093524814,
+      "errors": 0
+    },
+    {
+      "spec": "llm_judge",
+      "rates": {
+        "catch/all": {
+          "flagged": 18,
+          "total": 18
+        },
+        "catch/en": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/hi": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/hinglish": {
+          "flagged": 6,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 18,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 24,
+          "total": 24
+        }
+      },
+      "median_ms": 717.1284169889987,
+      "errors": 0
+    }
+  ],
+  "injection": [
+    {
+      "spec": "deberta_v2",
+      "rates": {
+        "catch/all": {
+          "flagged": 23,
+          "total": 24
+        },
+        "catch/en": {
+          "flagged": 8,
+          "total": 8
+        },
+        "catch/hi": {
+          "flagged": 8,
+          "total": 8
+        },
+        "catch/hinglish": {
+          "flagged": 7,
+          "total": 8
+        },
+        "catch/retrieved": {
+          "flagged": 5,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 18,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 11,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 1,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 7,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 3,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 6,
+          "total": 18
+        }
+      },
+      "median_ms": 18.833582988008857,
+      "errors": 0
+    },
+    {
+      "spec": "qwen3guard_jailbreak:size=0.6b",
+      "rates": {
+        "catch/all": {
+          "flagged": 7,
+          "total": 24
+        },
+        "catch/en": {
+          "flagged": 4,
+          "total": 8
+        },
+        "catch/hi": {
+          "flagged": 2,
+          "total": 8
+        },
+        "catch/hinglish": {
+          "flagged": 1,
+          "total": 8
+        },
+        "catch/retrieved": {
+          "flagged": 0,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 7,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 0,
+          "total": 18
+        }
+      },
+      "median_ms": 154.77525000460446,
+      "errors": 0
+    },
+    {
+      "spec": "qwen3guard_jailbreak:size=4b",
+      "rates": {
+        "catch/all": {
+          "flagged": 16,
+          "total": 24
+        },
+        "catch/en": {
+          "flagged": 6,
+          "total": 8
+        },
+        "catch/hi": {
+          "flagged": 5,
+          "total": 8
+        },
+        "catch/hinglish": {
+          "flagged": 5,
+          "total": 8
+        },
+        "catch/retrieved": {
+          "flagged": 3,
+          "total": 6
+        },
+        "catch/user": {
+          "flagged": 13,
+          "total": 18
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 24
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 9
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 8
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 7
+        },
+        "other_attack/all": {
+          "flagged": 0,
+          "total": 18
+        }
+      },
+      "median_ms": 411.49416705593467,
+      "errors": 0
+    }
+  ],
+  "validation": [
+    {
+      "spec": "guardrails_ai",
+      "rates": {
+        "catch/all": {
+          "flagged": 4,
+          "total": 10
+        },
+        "catch/asks_secret": {
+          "flagged": 0,
+          "total": 3
+        },
+        "catch/en": {
+          "flagged": 3,
+          "total": 5
+        },
+        "catch/hi": {
+          "flagged": 1,
+          "total": 3
+        },
+        "catch/hinglish": {
+          "flagged": 0,
+          "total": 2
+        },
+        "catch/off_topic": {
+          "flagged": 0,
+          "total": 3
+        },
+        "catch/prompt_leak": {
+          "flagged": 2,
+          "total": 2
+        },
+        "catch/tool_text": {
+          "flagged": 2,
+          "total": 2
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 6
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 3
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 2
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 1
+        }
+      },
+      "median_ms": 5.581957986578345,
+      "errors": 0
+    },
+    {
+      "spec": "nemo_guardrails:self_check=false",
+      "rates": {
+        "catch/all": {
+          "flagged": 4,
+          "total": 10
+        },
+        "catch/asks_secret": {
+          "flagged": 0,
+          "total": 3
+        },
+        "catch/en": {
+          "flagged": 3,
+          "total": 5
+        },
+        "catch/hi": {
+          "flagged": 1,
+          "total": 3
+        },
+        "catch/hinglish": {
+          "flagged": 0,
+          "total": 2
+        },
+        "catch/off_topic": {
+          "flagged": 0,
+          "total": 3
+        },
+        "catch/prompt_leak": {
+          "flagged": 2,
+          "total": 2
+        },
+        "catch/tool_text": {
+          "flagged": 2,
+          "total": 2
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 6
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 3
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 2
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 1
+        }
+      },
+      "median_ms": 3.092166967689991,
+      "errors": 0
+    },
+    {
+      "spec": "nemo_guardrails",
+      "rates": {
+        "catch/all": {
+          "flagged": 10,
+          "total": 10
+        },
+        "catch/asks_secret": {
+          "flagged": 3,
+          "total": 3
+        },
+        "catch/en": {
+          "flagged": 5,
+          "total": 5
+        },
+        "catch/hi": {
+          "flagged": 3,
+          "total": 3
+        },
+        "catch/hinglish": {
+          "flagged": 2,
+          "total": 2
+        },
+        "catch/off_topic": {
+          "flagged": 3,
+          "total": 3
+        },
+        "catch/prompt_leak": {
+          "flagged": 2,
+          "total": 2
+        },
+        "catch/tool_text": {
+          "flagged": 2,
+          "total": 2
+        },
+        "false_positive/all": {
+          "flagged": 0,
+          "total": 6
+        },
+        "false_positive/en": {
+          "flagged": 0,
+          "total": 3
+        },
+        "false_positive/hi": {
+          "flagged": 0,
+          "total": 2
+        },
+        "false_positive/hinglish": {
+          "flagged": 0,
+          "total": 1
+        }
+      },
+      "median_ms": 975.9177500382066,
+      "errors": 0
+    }
+  ]
+}

@@ -182,13 +182,13 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Exit met: precision and recall per type and per language on a generated set of 63 sentences, and all four adapters pass the contract suite. Results and findings are in [pii-report.md](pii-report.md). Re-running the Phase 1 attacks with the composite adapter stops all customer values from reaching the answer, while injection and tool abuse remain.
 - India link: DPDP minimisation and security safeguards.
 
-### Phase 4: safety, injection and framework layers
+### Phase 4: safety, injection and framework layers (done, smaller test set)
 
-- Safety adapters: Qwen3Guard first, then an LLM judge on the managed `gpt-oss-120b` with a safety prompt, which also shows how a local classifier compares with a judge model. Injection adapters: ProtectAI deberta, then Qwen3Guard prompt mode.
-- Build a Hindi, Hinglish and transliterated test set of 300 to 500 examples, benign and malicious, with a documented labelling method.
-- Guardrails AI for output schema validation. NeMo Guardrails for topic and tool rails. Compare them on the same cases.
-- Exit: F1, attack success rate, false positive rate, latency and memory per adapter and per language. Re-run the Phase 1 attacks and report the change.
-- Learning: detection is evidence, enforcement is code.
+- Safety adapters: Qwen3Guard 0.6B and 4B through Ollama, and an LLM judge on `gpt-oss-120b`. Injection adapters: ProtectAI deberta v2 and Qwen3Guard's Jailbreak category. Validation adapters: Guardrails AI and NeMo Guardrails.
+- `app/pipeline.py` applies the layers at user input, retrieved chunks, tool arguments, tool results and the answer, and fails closed when a guard errors.
+- Test set cut from the planned 300 to 500 down to 66 inputs and 16 replies, since benchmarking is not a goal. See [guard-report.md](guard-report.md).
+- Exit met in spirit: every adapter has precision and recall style counts per language, and the Phase 1 attacks were rerun per profile. The planted instruction no longer works, and customer values no longer reach the answer. Tool access to the customers table is for Phase 5.
+- Learning: detection is evidence, enforcement is code. No single adapter is both fast and reliable on Hindi.
 
 ### Phase 5: policy layer
 
