@@ -188,3 +188,27 @@ def test_erase_route_needs_the_dpo_role(monkeypatch: pytest.MonkeyPatch) -> None
     )
     assert ok.status_code == 200 and ok.json()["ok"] is True
     assert erasure.scan([values["mobile"]]) == {}
+
+
+@pytest.mark.parametrize("name", ["postgres", "langfuse"])
+def test_audit_contract_on_real_sinks(name: str) -> None:
+    """The same shape checks every audit adapter must pass, run on the real sinks."""
+    sink = REGISTRY.create("audit", name)
+    run = f"c-{name}-" + uuid.uuid4().hex[:8]
+    trail = AuditTrail([sink], salt=SALT)
+    raw = "secret 2345 6789 0123"
+    ev = trail.events_for_run(
+        run_id=run,
+        user_text=raw,
+        results=guard_results(),
+        subject_id=None,
+        outcome="answered",
+        info={"model": "m"},
+    )
+    trail.record(ev)
+    flush = getattr(sink, "flush", None)
+    if flush:
+        flush()
+    got = sink.query(run)
+    assert len(got) == 2 and raw not in "".join(e.model_dump_json() for e in got)
+    assert sink.query("missing-" + uuid.uuid4().hex[:6]) == [] or name == "langfuse"

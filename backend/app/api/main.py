@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
@@ -15,6 +16,7 @@ from app.layers.gateway.factory import make_gateway
 from app.layers.pii.protect import PIIProtector
 from app.governance.erasure import NoSuchSubject, erase
 from app.layers.audit.trail import AuditError, AuditTrail
+from app.layers import load_builtin
 from app.pipeline import Guardrails
 from app.target import tools as target_tools
 from app.target.agent import Assistant, ChatOutput
@@ -63,6 +65,7 @@ def build_assistant(
 
 
 def create_app(profile_name: str | None = None) -> FastAPI:
+    load_builtin()
     profile = load_profile(profile_name or os.environ.get("GUARDRAIL_PROFILE", "fake"))
     app = FastAPI(title="guardrail-lab")
 
@@ -96,12 +99,15 @@ def create_app(profile_name: str | None = None) -> FastAPI:
 
     assistant_holder: dict[str, Assistant] = {}
 
+    build_lock = threading.Lock()
+
     def assistant() -> Assistant:
-        if "a" not in assistant_holder:
-            assistant_holder["a"] = build_assistant(
-                os.environ.get("GUARDRAIL_STACK"), os.environ.get("GUARDRAIL_PII")
-            )
-        return assistant_holder["a"]
+        with build_lock:  # requests run in threads, build the assistant once
+            if "a" not in assistant_holder:
+                assistant_holder["a"] = build_assistant(
+                    os.environ.get("GUARDRAIL_STACK"), os.environ.get("GUARDRAIL_PII")
+                )
+            return assistant_holder["a"]
 
     @app.post("/api/chat")
     def chat(body: ChatRequest) -> ChatOutput:

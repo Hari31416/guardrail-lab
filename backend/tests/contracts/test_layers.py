@@ -162,7 +162,9 @@ class TestPolicy:
 
 
 # --------------------------------------------------------------- audit
-@pytest.mark.parametrize("name", adapters("audit"))
+@pytest.mark.parametrize(
+    "name", adapters("audit", needs_service=frozenset({"postgres", "langfuse"}))
+)
 class TestAudit:
     def _event(self, run_id: str, text: str) -> AuditEvent:
         res = GuardResult(

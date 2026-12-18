@@ -1,4 +1,4 @@
-.PHONY: setup up down logs test format check demo demos bench ollama-up ollama-pull status
+.PHONY: governance promptfoo setup up down logs test format check demo demos bench ollama-up ollama-pull status
 
 LAYER ?= pii
 ADAPTER ?=
@@ -32,6 +32,10 @@ guard-eval:                  ## safety, injection and validation adapters on lab
 	cd backend && uv run python -m app.evalset.guard --safety qwen3guard:size=0.6b --safety qwen3guard:size=4b --safety llm_judge --injection deberta_v2 --injection qwen3guard_jailbreak:size=0.6b --injection qwen3guard_jailbreak:size=4b --validation guardrails_ai --validation nemo_guardrails:self_check=false --validation nemo_guardrails
 policy-test:                 ## Rego unit tests, run in the OPA image
 	docker run --rm -v $(PWD)/infra/opa/policies:/policies:ro openpolicyagent/opa:latest-static test /policies -v
+governance:                  ## risk register and inventory match the repo, then eval gates
+	cd backend && uv run python -m app.governance.check && uv run python -m app.governance.gates
+promptfoo:                   ## small suite against a running API (GUARDRAIL_STACK=fast make api)
+	cd evals/promptfoo && npx --yes promptfoo@latest eval -c promptfooconfig.yaml -o ../results/promptfoo-fast.json --no-cache --no-share
 format:
 	cd backend && uv run black app tests
 check:                       ## formatting, types, tests
