@@ -5,15 +5,15 @@ description: Guide for adding AI guardrails and governance (PII, injection and s
 
 # Adopt guardrails
 
-This skill is a guide for putting guard layers and governance around an LLM project. It does not prescribe tools. It lists the realistic options for each layer, helps the user choose, and uses a tested reference build, `https://github.com/Hari31416/guardrail-lab`, as a worked example and a source of ready adapters. The user can take a tool from that repo, a different open source tool, a tool they already run, or code they write themselves. The contract for each layer is what must stay stable, and the tool behind it is theirs to pick. It is not a framework.
+A guide for putting guard layers and governance around an LLM project. For each layer it lays out the realistic options and helps the user choose. The tested reference build, `https://github.com/Hari31416/guardrail-lab`, is one option and a source of ready adapters. Others are a different open source tool, a tool the user already runs, or code written for the project. The layer's contract stays stable and the tool behind it is the user's pick.
 
 Reference build, pinned: commit `55db6bd` on `main`. Fetch with `git clone https://github.com/Hari31416/guardrail-lab /tmp/guardrail-lab` and `git checkout 55db6bd`, or read single files from `https://raw.githubusercontent.com/Hari31416/guardrail-lab/55db6bd/<path>`. Paths in the references are relative to that repo. If the pinned commit no longer matches what the user has, use `main` and say so.
 
 ## Why this is mostly judgment, not copying
 
-Calling Presidio or a classifier is easy. What goes wrong in practice is the glue: which text gets checked where, what happens when a guard crashes, whether a tool call can skip the policy. Policy rules, data classes, thresholds and what counts as personal data all depend on the business, so nobody can copy them. Spend your effort on steps 1 to 5 below. Step 6 is mechanical.
+Calling Presidio or a classifier is easy. What goes wrong in practice is the glue: which text gets checked where, what happens when a guard crashes, whether a tool call can skip the policy. Policy rules, data classes, thresholds and what counts as personal data depend on the business, so each project writes its own. Spend your effort on steps 1 to 5. Step 6 is mechanical.
 
-Offer options and let the user decide. Do not steer toward the reference build's choices because they are available. When the reference tried a tool, say what it measured. When it did not, say that too, and do not guess.
+Weigh every option on its merits, with the reference build's choices as one entry. Report what the reference measured for a tool it tried, and say "not measured" for one it did not.
 
 ## Workflow
 
@@ -23,11 +23,11 @@ Work through these in order. Tell the user what you found and decided at the end
 
 Read the code before asking questions. Read `references/discovery.md` for what to find. You need: the language and framework, every place a model is called, every place text is retrieved, every tool the model can call and what it can do, every store that holds personal data, who the users are, what sector, and whether real personal data will be used. Ask the user only what the code cannot tell you.
 
-Write the findings to `GUARDRAILS-PLAN.md` in the host project: facts found, assumptions, and open questions. Keep it under one page.
+Done when every model call, retrieval path, tool, personal data store and user type is written in `GUARDRAILS-PLAN.md` in the host project, next to assumptions and open questions, on one page.
 
 ### 2. Choose layers
 
-Use this table to decide which layers the host needs. A layer you skip needs a one line reason in the plan.
+Use this table to decide which layers the host needs. Done when every row has a verdict in the plan: chosen, or skipped with a one line reason.
 
 | If the project has | Consider | Why |
 | --- | --- | --- |
@@ -39,13 +39,13 @@ Use this table to decide which layers the host needs. A layer you skip needs a o
 | Personal data stored by the app | erasure workflow and its scan | DPDP erasure |
 | User uploads | ingestion scan with quarantine | Poisoned documents |
 
-Do not add a layer because the reference build has it. Every layer adds latency and false positives.
+Add a layer for a risk the host has. Every layer adds latency and false positives.
 
 ### 3. Present options and let the user choose
 
 For each chosen layer, read `references/options.md` and show the user a short menu: what the layer must do, the realistic options including ones that are not in the reference repo, and what each costs in latency, memory, licence, language support, and whether text leaves the machine. Recommend one and say why, then let the user pick. They may prefer a tool they already use, a smaller or larger model, or no tool at all for a simple case.
 
-Check that a tool is still maintained and its licence still fits before recommending it, since the option lists age. The earlier research is in `docs/tool-comparison.html` in the reference repo.
+Confirm a tool is still maintained and its licence still fits before recommending it, since the option lists age. The earlier research is in `docs/tool-comparison.html` in the reference repo.
 
 Whatever is chosen, keep the seam: a small interface per layer that returns one typed result, a registry or config key that selects the adapter, and a contract test. That is what makes a later swap a config change. Write `options.md`'s "Adding a tool" steps for any tool the reference does not have.
 
@@ -55,9 +55,9 @@ Offer a profile choice such as fast, balanced and strict, mapped to the host's l
 
 ### 4. Wire it in
 
-A guard that nothing calls protects nothing. Read `references/wiring.md`. Add checks at the five boundaries: user input, retrieved chunks, tool arguments, tool results and the final answer. Route every tool call through the policy layer before it runs, and make a guard error count as a block. The role and purpose come from the session, never from model output.
+A guard that nothing calls protects nothing. Read `references/wiring.md`. Add checks at the five boundaries: user input, retrieved chunks, tool arguments, tool results and the final answer. Route every tool call through the policy layer before it runs, and make a guard error count as a block. Take the role and purpose from the session.
 
-After wiring, search the host for any path that reaches the model, a tool or the user without passing through the guard. List the ones you leave open in the plan.
+Done when every path that reaches the model, a tool or the user passes a guard, found by searching the host for each call site. Paths left open are listed in the plan with a reason.
 
 ### 5. Write the project specific parts
 
@@ -78,15 +78,15 @@ These cannot be copied. Draft them with the user:
 - Add the CI gates described in `references/governance.md`.
 - Check the work against the reference's risk register: each row ends covered, or partial or accepted with a written reason.
 
-Finish by telling the user what is covered, what is partial and why, and what the host team still has to decide. Do not describe the result as compliant. It is a set of controls with evidence, and the legal reading belongs to the user's counsel. Indian law section numbers and deadlines in `references/india.md` must be checked against official text before anyone relies on them.
+Finish by telling the user what is covered, what is partial and why, and what the host team still has to decide. Describe the result as a set of controls with evidence, and leave the legal reading to the user's counsel. Indian law section numbers and deadlines in `references/india.md` must be checked against official text before anyone relies on them.
 
 ## Rules that save time
 
-- Keep real personal data out of anything sent to a remote service during setup and testing. Use synthetic data with valid checksums.
-- Keep model calls small during tests. The guard eval runs on tens of examples, not thousands.
-- Never put keys in the repo or in the plan file. Use the host's own secret handling and an `.env.example` with empty names.
-- Follow the host project's conventions for language, formatting, tests and commits. The reference build's conventions are not required.
-- If a layer's adapter needs a service the user has not set up, such as Ollama or OPA, say so and use the fake or local adapter meanwhile.
+- Use synthetic data with valid checksums for setup and testing, so real personal data stays out of remote services.
+- Keep model calls small. The guard eval runs on tens of examples.
+- Keep keys in the host's own secret handling, with an `.env.example` of empty names. Never write one into the repo or the plan.
+- Follow the host project's conventions for language, formatting, tests and commits.
+- If an adapter needs a service the user has not set up, such as Ollama or OPA, say so and use the fake or local adapter meanwhile.
 
 ## References
 
