@@ -73,6 +73,25 @@ def create_app(profile_name: str | None = None) -> FastAPI:
     def health() -> dict[str, Any]:
         return {"status": "ok", "profile": profile.name, "demo": profile.demo}
 
+    @app.get("/api/debug/layers")
+    def debug_layer_list() -> dict[str, list[str]]:
+        """Adapter names per layer that the inspector can run."""
+        if not profile.demo:
+            raise HTTPException(
+                status_code=404, detail="debug endpoints are off in this profile"
+            )
+        return {
+            layer: sorted(REGISTRY.names(layer))
+            for layer in LAYERS
+            if layer not in ("gateway", "audit")
+        }
+
+    @app.get("/api/disclosure")
+    def disclosure() -> dict[str, str]:
+        text = (ROOT / "governance" / "ai-disclosure.md").read_text(encoding="utf-8")
+        quote = [ln[2:] for ln in text.splitlines() if ln.startswith("> ")]
+        return {"text": "\n".join(quote).strip()}
+
     @app.post("/api/debug/layers/{layer}")
     def debug_layer(layer: str, body: DebugRequest) -> GuardResult:
         if not profile.demo:

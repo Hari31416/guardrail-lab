@@ -70,3 +70,10 @@ def test_debug_endpoint_is_on_in_demo_profile_only() -> None:
         == 404
     )
     assert client.get("/api/health").json()["profile"] == "fake"
+
+
+def test_inspector_lists_adapters_and_disclosure_is_served() -> None:
+    client = TestClient(create_app("fake"))
+    layers = client.get("/api/debug/layers").json()
+    assert "presidio" in layers["pii"] and "audit" not in layers
+    assert "AI assistant" in client.get("/api/disclosure").json()["text"]
