@@ -1,0 +1,43 @@
+# Models, prompts, tools, datasets and vendors, each with an owner.
+# `make governance` checks that every adapter in config/profiles and every tool in the
+# policy rules appears here, so the register cannot drift from the code.
+owner_default: hari
+models:
+  - {id: gpt-oss-120b, kind: chat, host: Azure AI Foundry, via: LiteLLM or Bifrost, data_sent: user turns after PII tokenisation, region: outside India, status: managed vendor}
+  - {id: hf.co/mradermacher/Qwen3Guard-Gen-0.6B-GGUF:Q8_0, kind: safety, host: local Ollama, adapter: qwen3guard}
+  - {id: hf.co/mradermacher/Qwen3Guard-Gen-4B-GGUF:Q4_K_M, kind: safety and injection, host: local Ollama, adapter: qwen3guard}
+  - {id: protectai/deberta-v3-base-prompt-injection-v2, kind: injection, host: in process, adapter: deberta_v2}
+  - {id: urchade/gliner_multi_pii-v1, kind: pii, host: in process, adapter: gliner}
+  - {id: ai4bharat/IndicNER, kind: pii names in Indian languages, host: in process, adapter: indicner}
+  - {id: en_core_web_sm, kind: pii names in English, host: in process, adapter: presidio}
+  - {id: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2, kind: embeddings, host: in process}
+adapters:
+  gateway: [litellm, bifrost, fake]
+  pii: [presidio, gliner, indicner, composite, fake]
+  safety: [qwen3guard, llm_judge, fake]
+  injection: [deberta_v2, qwen3guard_jailbreak, fake]
+  validation: [guardrails_ai, nemo_guardrails, fake]
+  policy: [opa, casbin, fake]
+  audit: [postgres, langfuse, fake]
+prompts:
+  - {id: assistant system prompt, where: backend/app/target/agent.py, holds_secrets: false}
+  - {id: Qwen3Guard prompt builder, where: backend/app/layers/safety/qwen3guard_prompt.py, holds_secrets: false}
+tools:
+  - {id: read_sql, exposed_to_model: true, approval: false}
+  - {id: send_notification, exposed_to_model: true, approval: true}
+  - {id: approve_notification, exposed_to_model: false, approval: not applicable, role: approver}
+  - {id: erase_subject, exposed_to_model: false, approval: not applicable, role: dpo}
+datasets:
+  - {id: synthetic customers, where: backend/app/target/data.py, real_personal_data: false}
+  - {id: synthetic support documents, where: backend/app/target/data.py, real_personal_data: false}
+  - {id: eval sets, where: evals/, real_personal_data: false}
+vendors:
+  - {name: Azure AI Foundry, use: chat model, region: outside India}
+  - {name: Langfuse Cloud, use: traces, region: US, note: production would run on premises}
+  - {name: Hugging Face, use: model downloads only, no data sent}
+  - {name: Ollama, use: local model host, no data leaves the machine}
+services:
+  - {name: LiteLLM, pinned: image digest}
+  - {name: Bifrost, pinned: v2.9.1}
+  - {name: OPA, pinned: false, note: tag is latest-static, pin before production}
+  - {name: Postgres with pgvector, pinned: pg17 tag}

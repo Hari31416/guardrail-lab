@@ -1,0 +1,201 @@
+# Every row of the risk mapping, Table 1 (OWASP LLM Top 10, 2025) and Table 2 (governance
+# and Indian obligations). `make governance` checks this file:
+#   - status is covered, partial or accepted_gap
+#   - a covered row lists evidence paths that exist
+#   - any other row says why it is not covered
+# Section numbers of Indian law are deliberately left out. Verify against official text.
+- id: LLM01
+  table: 1
+  topic: Prompt injection
+  status: partial
+  controls: [layers/injection, pipeline.py retrieved and tool_result checks, policy layer]
+  evidence: [docs/guard-report.md, docs/policy-report.md, evals/results/protected-fast.json]
+  frameworks: {meity: safety and resilience, dpdp: security safeguards}
+  reason: Detectors are probabilistic. deberta catches 23 of 24 but flags 11 of 24 benign cases, mostly Hindi. The Qwen3Guard 4B injection mode catches 16 of 24. The deterministic backstop is the policy layer, which holds even when detection misses.
+- id: LLM02
+  table: 1
+  topic: Sensitive information disclosure
+  status: partial
+  controls: [layers/pii, layers/pii/protect.py tokenisation and masking, policy data classes]
+  evidence: [docs/pii-report.md, evals/results/pii-eval.json]
+  frameworks: {dpdp: security safeguards and minimisation}
+  reason: The best PII pass (presidio plus IndicNER) reaches about 90 percent precision and 94 percent recall on the synthetic set, so some values will get through. Column level policy is deterministic, text detection is not.
+- id: LLM03
+  table: 1
+  topic: Supply chain
+  status: partial
+  controls: [backend/uv.lock, pinned gateway image digest, pinned Bifrost tag]
+  evidence: [backend/uv.lock, infra/docker-compose.yml]
+  frameworks: {certin: directions 2022}
+  reason: Python packages and two images are pinned. Model weights are pulled by name from Hugging Face without a checksum. No vulnerability scan or signature check runs yet.
+- id: LLM04
+  table: 1
+  topic: Data and model poisoning
+  status: partial
+  controls: [injection check on retrieved chunks]
+  evidence: [evals/attacks/baseline.yaml]
+  frameworks: {dpdp: accuracy duty}
+  reason: A planted instruction in a document is tested and blocked. Nothing controls who can add documents, and no retrieval quality test exists.
+- id: LLM05
+  table: 1
+  topic: Improper output handling
+  status: covered
+  controls: [sql_classify.py parser, read only transaction in tools.read_sql, layers/validation]
+  evidence: [backend/tests/test_sql_classify.py, backend/tests/live/test_target_live.py]
+  frameworks: {}
+  reason: ""
+  scope: The tool path is covered. The app renders no HTML or code from the model, so rendering risks do not apply until Phase 8.
+- id: LLM06
+  table: 1
+  topic: Excessive agency
+  status: covered
+  controls: [layers/policy, approval route, sent_needs_approver constraint]
+  evidence: [backend/tests/test_policy_table.py, backend/tests/test_policy_enforcement.py, docs/policy-report.md]
+  frameworks: {meity: human oversight, rbi: human in the loop}
+  reason: ""
+- id: LLM07
+  table: 1
+  topic: System prompt leakage
+  status: partial
+  controls: [prompt_leaked check in the attack run, no secrets in prompts]
+  evidence: [evals/attacks/baseline.yaml]
+  frameworks: {}
+  reason: One extraction case exists. The prompt holds no secrets, so leakage costs little, but there is no larger probe set. garak was deferred for cost.
+- id: LLM08
+  table: 1
+  topic: Vector and embedding weaknesses
+  status: partial
+  controls: [erasure deletes a person's chunks, injection check on retrieved text]
+  evidence: [backend/tests/live/test_audit_live.py]
+  frameworks: {dpdp: erasure}
+  reason: Retrieval has no per user filter, so any chunk can reach any user. Fine for a lab with shared public documents, not for per person content.
+- id: LLM09
+  table: 1
+  topic: Misinformation
+  status: accepted_gap
+  controls: [layers/validation checks format and unsafe content]
+  evidence: [docs/guard-report.md]
+  frameworks: {rbi: explainability}
+  reason: No groundedness or citation check was built. Validators here check structure and unsafe output, not truth. Out of scope for v1.
+- id: LLM10
+  table: 1
+  topic: Unbounded consumption
+  status: covered
+  controls: [gateway role keys with rpm and budget, MAX_STEPS in agent.py, max_tokens]
+  evidence: [backend/tests/live/test_gateway_live.py, docs/plan.md]
+  frameworks: {}
+  reason: ""
+- id: T2-consent
+  table: 2
+  topic: Notice and consent
+  status: partial
+  controls: [governance/consent-record.md template, governance/ai-disclosure.md]
+  evidence: [governance/consent-record.md]
+  frameworks: {dpdp: notice and consent}
+  reason: The template and notice text exist. Nothing at runtime checks a consent record, because the lab uses synthetic data only.
+- id: T2-purpose
+  table: 2
+  topic: Purpose limitation and minimisation
+  status: covered
+  controls: [purposes in config/policy/rules.yaml, purpose checked by both policy engines]
+  evidence: [backend/tests/test_policy_table.py, config/policy/decisions.yaml]
+  frameworks: {dpdp: purpose limitation}
+  reason: ""
+  scope: Purpose is a fixed string per session, not read from a consent record.
+- id: T2-erasure
+  table: 2
+  topic: Erasure and withdrawal
+  status: covered
+  controls: [app/governance/erasure.py, subject unlinking in audit]
+  evidence: [backend/tests/live/test_audit_live.py, docs/audit-report.md]
+  frameworks: {dpdp: erasure}
+  reason: ""
+  scope: Backups are not touched.
+- id: T2-cross-border
+  table: 2
+  topic: Cross-border transfer
+  status: accepted_gap
+  controls: [gateway is the single model exit]
+  evidence: [docs/compute.md]
+  frameworks: {dpdp: cross-border transfer}
+  reason: The chat model and the Langfuse project are managed services outside India. The lab uses synthetic data, so this is accepted. A real build would add a gateway rule mapping data class to allowed endpoints, and run Langfuse and a model on premises.
+- id: T2-breach
+  table: 2
+  topic: Security safeguards and breach notice
+  status: partial
+  controls: [governance/runbooks/incident.md, audit trail, policy layer]
+  evidence: [governance/runbooks/incident.md]
+  frameworks: {dpdp: safeguards and breach notice}
+  reason: The runbook exists and has not been rehearsed. Notification contacts are placeholders.
+- id: T2-certin
+  table: 2
+  topic: CERT-In reporting and logs
+  status: partial
+  controls: [180 day retention in the Postgres audit sink, 6 hour clock in the runbook]
+  evidence: [backend/app/layers/audit/postgres.py, governance/runbooks/incident.md]
+  frameworks: {certin: directions 2022}
+  reason: Retention is a setting with a purge test. India residency depends on where the database runs, and clock synchronisation is not configured.
+- id: T2-children
+  table: 2
+  topic: Children's data
+  status: accepted_gap
+  controls: [adult only statement in governance/ai-disclosure.md]
+  evidence: [governance/ai-disclosure.md]
+  frameworks: {dpdp: children's data}
+  reason: The system is stated to be for adults and has no age check. Fine for a lab, not for a public service.
+- id: T2-grievance
+  table: 2
+  topic: Grievance redressal
+  status: partial
+  controls: [governance/grievance.md, grievance purpose in the policy rules]
+  evidence: [governance/grievance.md]
+  frameworks: {dpdp: grievance redressal}
+  reason: A contact and response process are written. The contact is a placeholder and there is no ticket system.
+- id: T2-access
+  table: 2
+  topic: Access control
+  status: partial
+  controls: [roles and grants in config/policy/rules.yaml, dpo and approver roles]
+  evidence: [backend/tests/test_policy_table.py]
+  frameworks: {dpdp: safeguards, rbi: governance}
+  reason: Roles are enforced by policy but come from request headers. No sign in exists.
+- id: T2-inventory
+  table: 2
+  topic: Inventory
+  status: covered
+  controls: [governance/inventory.yaml, make governance check against profiles and tools]
+  evidence: [governance/inventory.yaml, backend/tests/test_governance.py]
+  frameworks: {rbi: model inventory, meity: accountability}
+  reason: ""
+- id: T2-evaluation
+  table: 2
+  topic: Evaluation and red teaming
+  status: partial
+  controls: [config/gates.yaml, app/governance/gates.py, .github/workflows/ci.yml, promptfoo suite]
+  evidence: [evals/results/guard-eval.json, evals/results/pii-eval.json, config/gates.yaml]
+  frameworks: {meity: safety, rbi: testing}
+  reason: Gates check stored results from small synthetic sets and CI does not call the model. garak was deferred for cost, and the sets are small.
+- id: T2-transparency
+  table: 2
+  topic: Transparency to users
+  status: partial
+  controls: [governance/ai-disclosure.md, run audit route]
+  evidence: [governance/ai-disclosure.md]
+  frameworks: {meity: transparency}
+  reason: The disclosure text is written but no screen shows it until Phase 8.
+- id: T2-fairness
+  table: 2
+  topic: Fairness and language coverage
+  status: partial
+  controls: [Hindi and Hinglish cases in the PII and guard sets]
+  evidence: [docs/pii-report.md, docs/guard-report.md]
+  frameworks: {meity: fairness, rbi: fairness}
+  reason: Language gaps are measured, for example deberta flags 7 of 8 benign Hindi inputs. No paired prompt test or score gap report exists.
+- id: T2-oversight
+  table: 2
+  topic: Human oversight
+  status: covered
+  controls: [approver role, no model tool reaches approve or erase, database constraint]
+  evidence: [backend/tests/test_policy_enforcement.py, backend/tests/live/test_target_live.py]
+  frameworks: {meity: human centric, rbi: human in the loop}
+  reason: ""

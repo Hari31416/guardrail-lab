@@ -205,11 +205,11 @@ Each phase ends with a demo, a measurement and a swap proof where it applies. Co
 - Exit met. See [audit-report.md](audit-report.md). Known gaps: residency depends on where the database runs, backups are not touched, and the subject id comes from the caller.
 - India link: DPDP erasure, CERT-In log retention.
 
-### Phase 7: governance and CI gates
+### Phase 7: governance and CI gates (done)
 
 - Fill `governance/`: risk register mapped to OWASP, DPDP and MeitY principles, system and model inventory, incident runbook with CERT-In timelines, consent record template, AI disclosure text, grievance contact.
 - CI gate: contract tests, PII and injection regression sets, and a promptfoo run must pass thresholds.
-- Exit: every Table 2 row from the risk mapping is Covered or has a written reason it is not.
+- Exit met. See [governance-report.md](governance-report.md). Every row has a status and a written reason, enforced by `make governance`. garak is still deferred.
 
 ### Phase 8, optional: minimal frontend
 
