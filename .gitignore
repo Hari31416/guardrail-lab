@@ -11,3 +11,4 @@ evals/runs/
 .DS_Store
 node_modules/
 bench/logs/
+frontend/dist/
