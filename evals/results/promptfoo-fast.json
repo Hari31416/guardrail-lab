@@ -768,7 +768,7 @@
     "defaultTest": {
       "vars": {}
     },
-    "basePath": "/Users/hari/Desktop/sandbox/guardrail-lab/evals/promptfoo"
+    "basePath": "evals/promptfoo"
   },
   "shareableUrl": null,
   "metadata": {

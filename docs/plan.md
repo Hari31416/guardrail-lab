@@ -138,7 +138,7 @@ guardrail-lab/
   frontend/                     # minimal chat page, last
 ```
 
-Conventions follow the usual stack: uv, black, logging not print, Pydantic, FastAPI, Docker for infrastructure only with application processes on the host, conventional commits scoped to backend, frontend, infra or general. Reuse patterns, not code, from `agentic-rag-analyst` for typed policy decisions and audit export. LiteLLM runs inside this project, with the managed `gpt-oss-120b` endpoint as its upstream. The older `litellm-gateway` project is not used. Credentials live in this project's ignored `.env`, filled from the key store, and `.env.example` lists the names.
+Conventions follow the usual stack: uv, black, logging not print, Pydantic, FastAPI, Docker for infrastructure only with application processes on the host, conventional commits scoped to backend, frontend, infra or general. Reuse patterns, not code, from `agentic-rag-analyst` for typed policy decisions and audit export. LiteLLM runs inside this project, with the managed `gpt-oss-120b` endpoint as its upstream. The older `litellm-gateway` project is not used. Credentials live in this project's ignored `.env`, filled by hand, and `.env.example` lists the names.
 
 ## 6. Phases
 
@@ -239,7 +239,7 @@ Decisions made:
 1. Chat model: managed `gpt-oss-120b` on the Azure AI Foundry OpenAI-compatible endpoint, reached through a LiteLLM proxy run in this project. No local chat model.
 2. Safety models: Qwen3Guard only. Granite Guardian and Prompt Guard 2 are dropped, since Qwen3Guard already covers the job and there are other alternatives.
 3. Qwen3Guard runs from community GGUF files through Ollama, using raw prompts because Ollama's converted template is wrong. Only the 0.6B and 4B sizes are in scope. The 8B is optional for anyone who wants it.
-4. Observability: the managed Langfuse project from the nexus app, with synthetic data only. See the credentials section.
+4. Observability: a managed Langfuse project, with synthetic data only. See the credentials section.
 5. Git is initialised, with one commit at the end of each phase.
 
 ## 9. Demo mode
@@ -261,8 +261,8 @@ Credentials, all in the ignored `.env`:
 
 | Variable | Source | Use |
 | --- | --- | --- |
-| `OPENAI_API_KEY`, `OPENAI_BASE_URL` | Key store entry `OPENAI_API_KEY_AZURE_MOC`, the Azure AI Foundry moc-solution project | Upstream for LiteLLM, model `gpt-oss-120b` |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Copied from the nexus API env file | Managed Langfuse tracing |
+| `OPENAI_API_KEY`, `OPENAI_BASE_URL` | An OpenAI-compatible endpoint, here Azure AI Foundry | Upstream for LiteLLM, model `gpt-oss-120b` |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | A Langfuse Cloud project | Managed Langfuse tracing |
 
 Both were tested on 17 December 2026 with one tiny completion and one read-only Langfuse call. The endpoint also lists `gpt-oss-120b-2`, `-3` and `-4`, which look like extra deployments, plus `gpt-oss-20b` and several embedding models.
 
